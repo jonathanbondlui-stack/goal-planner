@@ -1,5 +1,5 @@
 // Network first and past the browser's own cache, so updates arrive at once; saved copy when offline.
-const C='habits-v20',own=u=>new URL(u).origin===location.origin;
+const C='habits-v21',own=u=>new URL(u).origin===location.origin;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','manifest.webmanifest','icon-192.png','icon-512.png'].map(u=>new Request(u,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const old=(await caches.keys()).filter(x=>x.startsWith('habits-')&&x!==C);await Promise.all(old.map(x=>caches.delete(x)));await clients.claim();
  // versions before 10 cannot refresh themselves, so do it for them once
