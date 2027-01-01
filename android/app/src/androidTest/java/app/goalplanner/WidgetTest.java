@@ -58,7 +58,7 @@ public class WidgetTest {
 
         // back goes to the goals page, not out of the app
         see(By.text("Healthy body").clickable(true), 15000).click();
-        see("Plan a time"); d.pressBack();
+        see("Edit goal"); d.pressBack();
         see("Today's check-in"); shot("after-back");
 
         // the other direction: a change in the app reaches the widget, and back again
