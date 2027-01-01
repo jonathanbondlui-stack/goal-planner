@@ -1,5 +1,6 @@
 package app.goalplanner;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -33,6 +34,14 @@ public class WidgetTest {
     UiObject2 desc(String t) { return see(By.desc(t), 15000); }
     void openApp() { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     void addGoal(String name) { see(By.text(name).clickable(true), 15000).click(); see("What kind of goal"); for (int i = 0; i < 5 && !d.hasObject(By.text("Add goal")); i++) { d.swipe(d.getDisplayWidth() / 2, d.getDisplayHeight() * 7 / 10, d.getDisplayWidth() / 2, d.getDisplayHeight() * 3 / 10, 20); rest(700); } shot("new-goal"); see("Add goal").click(); rest(1500); }
+    /** Saves a photo the way the page does. */
+    void photo(int i, int colour) throws Exception {
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(i % 2 == 0 ? 900 : 600, i % 2 == 0 ? 600 : 900, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas k = new android.graphics.Canvas(b); k.drawColor(colour);
+        android.graphics.Paint q = new android.graphics.Paint(); q.setColor(0xffffffff); k.drawCircle(b.getWidth() / 2f, b.getHeight() / 2f, 200, q);
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, o);
+        new Data(c).put("vis_test" + i, new org.json.JSONObject().put("k", "vis").put("name", "Reason " + (i + 1)).put("ord", i).put("img", "data:image/jpeg;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)));
+    }
     static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new IllegalStateException(e); } }
 
     @Test public void logFromTheHomeScreen() throws Exception {
@@ -83,5 +92,20 @@ public class WidgetTest {
         for (int i = 0; i < 3 && !d.hasObject(By.text("$0 of $5,000")); i++) { list.scroll(androidx.test.uiautomator.Direction.DOWN, 0.6f); rest(800); }
         see(By.text("$0 of $5,000"), 5000); shot("widget-savings");
         d.executeShellCommand("cmd uimode night no"); rest(3000); shot("widget-light");
+
+        // five photos sit in a row above the goals and open the vision board
+        openApp(); see("Today's check-in");
+        see("Add photos of what you're working towards").click();
+        see("Add a photo").click(); see("Choose from my phone"); see(By.text("Beach").clickable(true), 5000).click(); rest(8000); shot("photo-search"); // needs a busy outside service, so look at the picture
+        d.pressBack(); see(By.text("Vision board"), 5000); d.pressHome();
+        int[] colours = {0xff3f7fbf, 0xff4f9f5f, 0xffd98f4f, 0xffb35f8f, 0xff6f5fbf};
+        for (int i = 0; i < 5; i++) photo(i, colours[i]);
+        GoalWidget.refresh(c);
+        desc("Vision board"); rest(1500); shot("widget-photos");
+        desc("Gym, not done").click(); desc("Gym, done"); rest(1000); shot("widget-photos-ticked");
+        assertEquals("photos doubled up", 5, d.findObject(By.desc("Vision board")).getChildCount());
+        desc("Vision board").click();
+        see("Reason 1"); shot("vision-board");
+        d.pressBack(); see("Today's check-in"); shot("app-photos");
     }
 }

@@ -25,10 +25,11 @@ import java.io.IOException;
 
 /** Shows the goal planner page and keeps its saved data where the widget can reach it. */
 public class MainActivity extends Activity {
-    static final String HOME = "https://jonathanbondlui-stack.github.io/goal-planner/";
+    static final String HOME = "https://jonathanbondlui-stack.github.io/goal-planner/", VISION = "app.goalplanner.VISION";
     private WebView web;
     private Data data;
     private ValueCallback<Uri[]> picked;
+    private boolean vision;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -57,13 +58,13 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (picked != null) picked.onReceiveValue(null);
                 picked = cb;
-                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1); }
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(p.getAcceptTypes().length == 1 && "image/*".equals(p.getAcceptTypes()[0]) ? "image/*" : "*/*"), 1); }
                 catch (ActivityNotFoundException e) { picked = null; return false; }
                 return true;
             }
         });
         setContentView(web);
-        web.loadUrl(HOME);
+        web.loadUrl(HOME + (b == null && VISION.equals(getIntent().getAction()) ? "#vision" : ""));
     }
 
     private void open(Intent i) { try { startActivity(i); } catch (ActivityNotFoundException ignored) { } }
@@ -75,14 +76,21 @@ public class MainActivity extends Activity {
 
     // the page sleeps while hidden, then picks up whatever was ticked on the widget
     @Override protected void onPause() { super.onPause(); web.onPause(); web.pauseTimers(); }
-    @Override protected void onResume() { super.onResume(); web.resumeTimers(); web.onResume(); web.evaluateJavascript("window.goalSync&&goalSync()", null); }
+    @Override protected void onResume() {
+        super.onResume(); web.resumeTimers(); web.onResume();
+        web.evaluateJavascript("window.goalSync&&goalSync()", null);
+        if (vision) web.evaluateJavascript("window.goalOpen&&goalOpen()", null);
+        vision = false;
+    }
+    // the photos on the widget open the vision board
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); vision = VISION.equals(i.getAction()); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
     private final class Bridge {
         @JavascriptInterface public String load() { return data.all(); }
 
-        @JavascriptInterface public void put(String id, String v) { data.raw(id, v); if (!id.equals("timer")) GoalWidget.refresh(MainActivity.this); }
+        @JavascriptInterface public void put(String id, String v) { data.raw(id, v); if (id.startsWith("vis_")) GoalWidget.refresh(MainActivity.this); else if (!id.equals("timer")) GoalWidget.rows(MainActivity.this); }
 
         /** Lets the page say when a newer app is needed. */
         @JavascriptInterface public int version() {
