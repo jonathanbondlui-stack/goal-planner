@@ -249,7 +249,7 @@ public class WidgetTest {
         see("Restore this backup"); shot("restore-question");
         long t = System.currentTimeMillis();
         UiObject2 yes = null; for (UiObject2 o : d.findObjects(By.text("Restore"))) yes = o; // the last one is in the question
-        yes.click(); see("Backup restored"); System.out.println("restored in " + (System.currentTimeMillis() - t) + " ms");
+        yes.click(); see("Backup restored"); see("Last backup"); System.out.println("restored in " + (System.currentTimeMillis() - t) + " ms");
         shot("restored");
         java.util.TreeMap<String, String> after = everything(); after.remove("settings"); before.remove("settings");
         assertEquals("other items came back", before.keySet(), after.keySet());

@@ -115,7 +115,7 @@ const occ=(r,k)=>r.r==='daily'||(r.r==='weekly'&&r.days?.includes(D(k).getDay())
 
 // ---- views
 const APK='https://github.com/jonathanbondlui-stack/goal-planner/releases/latest/download/goal-planner.apk';
-const VER=23; // keep in step with the cache name in sw.js
+const VER=24; // keep in step with the cache name in sw.js
 const V={gy:'',date:now(),over:null,hid:null,hm:now()};
 const ib=(a,i,l)=>`<button class="ib" data-a="${a}" aria-label="${l}">${I(i)}</button>`,top=(l,t,r)=>`<header><div>${l}</div><h1>${esc(t)}</h1><div>${r}</div></header>`;
 const wd=[...'0123456'].map(n=>F(new Date(2023,0,1+ +n),{weekday:'short'})),order=()=>wd.map((_,i)=>(i+ws())%7);
@@ -294,7 +294,7 @@ const pack=noPics=>JSON.stringify({app:'goal-planner',v:1,at:Date.now(),data:Obj
 const safe=(v,key)=>typeof v==='string'?['name','title','notes','html','unit','n','by'].includes(key)||!/[<>"'&]/.test(v):v===null||typeof v!=='object'||Object.entries(v).every(([k,x])=>/^[\w-]*$/.test(k)&&safe(x,Array.isArray(v)?key==='hist'?'':key:k));
 function offer(txt){let o;try{o=JSON.parse(txt)}catch{}const at=o?.at,d=o?.data||o,ok=d&&typeof d==='object'?Object.entries(d).filter(([i,v])=>/^[\w-]+$/.test(i)&&['goal','glog','rev','task','list','note','settings','vis'].includes(v?.k)&&(v.k!=='vis'||i.startsWith('vis_')&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(v.img))&&(v.col===undefined||/^#[0-9a-f]{6}$/i.test(v.col))&&safe(v)):[];
  if(!ok.length)return toast('That is not a backup from this planner.');const n=k=>ok.filter(([,v])=>v.k===k).length,one=(c,w)=>c+' '+w+(c===1?'':'s');
- sheet('Restore this backup?',`<p style="margin:0">${at?'Made on '+esc(F(+at,{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}))+'. ':''}It has ${one(n('goal'),'goal')}${n('vis')?' and '+one(n('vis'),'photo'):''}.</p><p style="margin:0">Matching items on this device go back to how they were in the backup. Anything newer that isn't in it stays.</p>`,()=>change('Backup restored',()=>ok.forEach(([i,v])=>put(i,v))),'Restore')}
+ sheet('Restore this backup?',`<p style="margin:0">${at?'Made on '+esc(F(+at,{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'}))+'. ':''}It has ${one(n('goal'),'goal')}${n('vis')?' and '+one(n('vis'),'photo'):''}.</p><p style="margin:0">Matching items on this device go back to how they were in the backup. Anything newer that isn't in it stays.</p>`,()=>change('Backup restored',()=>{const had=cfg().bk||0;ok.forEach(([i,v])=>put(i,v));put('settings',{k:'settings',...cfg(),bk:Math.max(had,Math.min(+at||0,Date.now()))})}),'Restore')}
 const nudge=()=>{if(col||!ready)return'';const c=cfg(),gs=goals();if(!gs.length||c.bkz>Date.now())return'';const since=c.bk||Math.min(...gs.map(g=>g.made)),d=Math.floor((Date.now()-since)/864e5);return d<(c.bk?14:3)?'':`<div class="gc nud"><p>${c.bk?`Your last backup was ${d} days ago.`:"Your goals aren't backed up yet."}</p><div class="seg"><button class="b k" data-a="backup">Back up now</button><button class="b" data-a="bklater">Later</button></div></div>`};
 
 // ---- actions
