@@ -144,7 +144,7 @@ public class WidgetTest {
         StringBuilder got = new StringBuilder();
         for (int i = 1; i <= 4; i++) {
             savePicture("one-" + i + ".jpg", colours[i]);
-            openApp(); see("Add a photo").click(); see("Choose from my phone").click(); rest(3000);
+            openApp(); rest(1500); /* the page draws itself again on opening */ see("Add a photo").click(); see("Choose from my phone").click(); rest(3000);
             pickNewest(); see("Your photo");
             if (i % 2 == 0) { see("Done").click(); rest(300); } else d.pressBack();
             d.pressHome(); UiObject2 row = desc("Vision board"); rest(2000); row = d.findObject(By.desc("Vision board")); shot("widget-with-" + i);
