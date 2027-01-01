@@ -10,6 +10,12 @@ android {
         versionName '1.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
+    // the key itself lives in the project's private secrets, never in the code
+    def key = System.getenv('ANDROID_KEY_FILE')
+    if (key) {
+        signingConfigs { release { storeFile file(key); storePassword System.getenv('ANDROID_KEY_PASSWORD'); keyAlias 'goals'; keyPassword System.getenv('ANDROID_KEY_PASSWORD') } }
+        buildTypes { release { signingConfig signingConfigs.release } }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies {

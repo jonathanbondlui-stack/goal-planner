@@ -84,6 +84,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void put(String id, String v) { data.raw(id, v); if (!id.equals("timer")) GoalWidget.refresh(MainActivity.this); }
 
+        /** Lets the page say when a newer app is needed. */
+        @JavascriptInterface public int version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return 0; }
+        }
+
         @JavascriptInterface public boolean pin() {
             AppWidgetManager m = getSystemService(AppWidgetManager.class);
             return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(MainActivity.this, GoalWidget.class), null, null);
