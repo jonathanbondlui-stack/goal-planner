@@ -31,7 +31,7 @@ public class WidgetTest {
     UiObject2 see(String t) { return see(By.text(Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL)), 15000); }
     UiObject2 desc(String t) { return see(By.desc(t), 15000); }
     void openApp() { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-    void addGoal(String name) { see(By.text(name).clickable(true), 15000).click(); see("Add goal").click(); rest(1500); }
+    void addGoal(String name) { see(By.text(name).clickable(true), 15000).click(); see("What kind of goal"); for (int i = 0; i < 5 && !d.hasObject(By.text("Add goal")); i++) { d.swipe(d.getDisplayWidth() / 2, d.getDisplayHeight() * 7 / 10, d.getDisplayWidth() / 2, d.getDisplayHeight() * 3 / 10, 20); rest(700); } shot("new-goal"); see("Add goal").click(); rest(1500); }
     static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new IllegalStateException(e); } }
 
     @Test public void logFromTheHomeScreen() throws Exception {
