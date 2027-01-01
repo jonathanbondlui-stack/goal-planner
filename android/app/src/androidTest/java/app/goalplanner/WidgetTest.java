@@ -122,7 +122,9 @@ public class WidgetTest {
         see(By.text("Vision board").clickable(true), 15000).click();
         see("Reason 1"); see("Add a photo").click(); see("Choose from my phone").click();
         rest(4000); shot("phone-photos");
-        see(By.textContains("goal-test"), 15000).click();
+        // the list shows pictures without their names; ours is the only one, top left
+        UiObject2 pic = d.findObject(By.res(Pattern.compile(".*:id/icon_thumb")));
+        if (pic != null) pic.click(); else d.click(d.getDisplayWidth() / 5, d.getDisplayHeight() * 32 / 100);
         see("Your photo"); shot("phone-photo-added");
         see("Done").click(); rest(1500); shot("board-with-phone-photo");
         assertEquals("photo was not saved", 6, new Data(c).photos().size());
