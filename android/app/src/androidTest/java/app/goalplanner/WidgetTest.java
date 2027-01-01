@@ -27,7 +27,7 @@ public class WidgetTest {
     int shots;
 
     void shot(String n) { d.waitForIdle(); d.takeScreenshot(new File(c.getExternalFilesDir(null), ++shots + "-" + n + ".png")); }
-    UiObject2 see(BySelector s, int ms) { UiObject2 o = d.wait(Until.findObject(s), ms); if (o == null) shot("MISSING"); assertNotNull("not on screen: " + s, o); return o; }
+    UiObject2 see(BySelector s, int ms) { UiObject2 w = d.findObject(By.text("Wait")); if (w != null) w.click(); UiObject2 o = d.wait(Until.findObject(s), ms); if (o == null) shot("MISSING"); assertNotNull("not on screen: " + s, o); return o; }
     UiObject2 see(String t) { return see(By.text(Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL)), 15000); }
     UiObject2 desc(String t) { return see(By.desc(t), 15000); }
     void openApp() { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
