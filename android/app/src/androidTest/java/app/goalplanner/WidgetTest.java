@@ -44,6 +44,7 @@ public class WidgetTest {
         // busy like a real photo, so it is about as large
         android.graphics.Canvas k = new android.graphics.Canvas(b); android.graphics.Paint q = new android.graphics.Paint(); java.util.Random r = new java.util.Random(colour);
         for (int i = 0; i < 6000; i++) { q.setColor(0x66000000 | r.nextInt(0xffffff)); k.drawCircle(r.nextInt(1200), r.nextInt(1600), 4 + r.nextInt(40), q); }
+        q.setColor(colour); k.drawRect(300, 500, 900, 1100, q); // a plain middle, to recognise it on the widget
         try (java.io.OutputStream o = c.getContentResolver().openOutputStream(u)) { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, o); }
         // only now may the gallery list it, or it is listed as empty and left out
         v.clear(); v.put("is_pending", 0); c.getContentResolver().update(u, v, null, null); rest(1500);
@@ -56,6 +57,30 @@ public class WidgetTest {
         java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, o);
         new Data(c).put("vis_test" + i, new org.json.JSONObject().put("k", "vis").put("name", "Reason " + (i + 1)).put("ord", i).put("img", "data:image/jpeg;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)));
     }
+    /** Goes home and says how the widget's photos differ from the board's: "" when they are the same pictures in the same order. */
+    String differs(String when) {
+        d.pressHome(); rest(3000); shot("widget-" + when);
+        java.util.List<org.json.JSONObject> want = new Data(c).photos();
+        UiObject2 row = d.findObject(By.desc("Vision board"));
+        java.util.List<UiObject2> got = row == null ? new java.util.ArrayList<>() : row.getChildren();
+        if (got.size() != want.size()) return when + ": " + want.size() + " saved, " + got.size() + " shown; ";
+        android.graphics.Bitmap s = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        StringBuilder o = new StringBuilder();
+        for (int i = 0; i < got.size(); i++) {
+            byte[] raw = android.util.Base64.decode(want.get(i).optString("img").replaceFirst("^data:[^,]*,", ""), android.util.Base64.DEFAULT);
+            android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length);
+            int x = b.getPixel(b.getWidth() / 2, b.getHeight() / 2), y = s.getPixel(got.get(i).getVisibleCenter().x, got.get(i).getVisibleCenter().y);
+            if (Math.abs(android.graphics.Color.red(x) - android.graphics.Color.red(y)) + Math.abs(android.graphics.Color.green(x) - android.graphics.Color.green(y)) + Math.abs(android.graphics.Color.blue(x) - android.graphics.Color.blue(y)) > 60)
+                o.append(when).append(": photo ").append(i + 1).append(" should be ").append(Integer.toHexString(x)).append(" but is ").append(Integer.toHexString(y)).append("; ");
+        }
+        return o.toString();
+    }
+    void addFromPhone(String name, int colour) throws Exception {
+        savePicture(name, colour);
+        openApp(); rest(1500); /* the page draws itself again on opening */ see("Add a photo").click(); see("Choose from my phone").click(); rest(3000);
+        pickNewest(); see("Your photo"); see("Done").click(); rest(300);
+    }
+    void removeFirst() { see("Vision board photo").click(); see("Remove").click(); rest(300); }
     /** The phone's list shows pictures without their names, newest at the top left. */
     void pickNewest() {
         UiObject2 pic = d.findObject(By.res(Pattern.compile(".*:id/icon_thumb")));
@@ -141,22 +166,14 @@ public class WidgetTest {
         d.pressHome(); rest(1000);
         for (String id : c.getSharedPreferences("goals", 0).getAll().keySet().toArray(new String[0])) if (id.startsWith("vis_")) new Data(c).raw(id, "");
         GoalWidget.refresh(c); rest(1500);
-        StringBuilder got = new StringBuilder();
-        for (int i = 1; i <= 4; i++) {
-            savePicture("one-" + i + ".jpg", colours[i]);
-            openApp(); rest(1500); /* the page draws itself again on opening */ see("Add a photo").click(); see("Choose from my phone").click(); rest(3000);
-            pickNewest(); see("Your photo");
-            if (i % 2 == 0) { see("Done").click(); rest(300); } else d.pressBack();
-            d.pressHome(); UiObject2 row = desc("Vision board"); rest(2000); row = d.findObject(By.desc("Vision board")); shot("widget-with-" + i);
-            got.append(new Data(c).photos().size()).append(" saved ").append(row.getChildCount()).append(" shown; ");
-        }
-        // and a removed photo leaves it
-        for (int i = 3; i >= 1; i--) {
-            openApp(); rest(1500); see("Vision board photo").click(); see("Remove").click(); rest(300);
-            d.pressHome(); desc("Vision board"); rest(2000); shot("widget-down-to-" + i);
-            got.append(new Data(c).photos().size()).append(" saved ").append(d.findObject(By.desc("Vision board")).getChildCount()).append(" shown; ");
-        }
-        assertEquals("1 saved 1 shown; 2 saved 2 shown; 3 saved 3 shown; 4 saved 4 shown; 3 saved 3 shown; 2 saved 2 shown; 1 saved 1 shown; ", got.toString());
+        StringBuilder wrong = new StringBuilder();
+        for (int i = 1; i <= 4; i++) { addFromPhone("one-" + i + ".jpg", colours[i]); wrong.append(differs("with-" + i)); }
+        // swapping one for another keeps the number the same, so only the pictures can tell
+        openApp(); rest(1500); removeFirst(); addFromPhone("swap.jpg", 0xffe8e8e8); wrong.append(differs("swapped"));
+        // the same after the home screen has been out of sight for a while
+        openApp(); rest(25000); removeFirst(); addFromPhone("swap-later.jpg", 0xff202020); wrong.append(differs("swapped-later"));
+        for (int i = 3; i >= 1; i--) { openApp(); rest(1500); removeFirst(); wrong.append(differs("down-to-" + i)); }
+        assertEquals("", wrong.toString());
         desc("Vision board").click(); see("Vision board photo").click(); see("Remove").click(); rest(300);
         d.pressHome(); desc("Gym, done"); rest(2000); shot("widget-no-photos");
         assertTrue("photo row still there", !d.hasObject(By.desc("Vision board")));
