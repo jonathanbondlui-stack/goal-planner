@@ -15,7 +15,12 @@ for try in 1 2 3; do
   adb exec-out screencap -p > shots/release.png
   adb logcat -b crash -d | tail -40 > shots/log.txt
   adb logcat -d | grep -E "Killing.*app.goalplanner|Process app.goalplanner.*died" | tee -a shots/log.txt
-  adb shell uiautomator dump /sdcard/w.xml >/dev/null && adb shell cat /sdcard/w.xml | grep -q "What do you want from" && adb shell pidof app.goalplanner && exit 0
+  # a page only starts describing itself once something asks, so the first read can come back without its text
+  for read in 1 2 3 4; do
+    adb shell rm -f /sdcard/w.xml; adb shell uiautomator dump /sdcard/w.xml >/dev/null
+    adb shell cat /sdcard/w.xml | grep -q "What do you want from" && adb shell pidof app.goalplanner && exit 0
+    echo "text not on screen at read $read"; sleep 3
+  done
   # Android closes apps using Google Play services when it updates itself: only that is worth a retry (see test.sh)
   grep "Killing.*app.goalplanner" shots/log.txt | grep -q "dying proc com.google.android.gms" || exit 1
   echo "Google Play services restarted during try $try"; sleep 20
