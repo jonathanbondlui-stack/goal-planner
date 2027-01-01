@@ -51,8 +51,8 @@ public class GoalsTest {
 
     @Test public void spansMatchTheApp() {
         assertEquals("2026-12-28 2027-01-03", span(Goals.span(s, "week", fri)));
-        assertEquals("2026-12-21 2027-01-03", span(Goals.span(s, "fortnight", fri)));
-        assertEquals("2027-01-04 2027-01-17", span(Goals.span(s, "fortnight", LocalDate.of(2027, 1, 12))));
+        assertEquals("2026-12-28 2027-01-10", span(Goals.span(s, "fortnight", fri)));
+        assertEquals("2027-01-11 2027-01-24", span(Goals.span(s, "fortnight", LocalDate.of(2027, 1, 12))));
         assertEquals("2027-02-01 2027-02-28", span(Goals.span(s, "month", LocalDate.of(2027, 2, 9))));
         assertEquals("2027-01-01 2027-01-03", span(Goals.period(s, "week", fri)));
         assertEquals("2027-01-15 2027-01-28", span(Goals.period(s, "fortnight", LocalDate.of(2027, 1, 28))));
