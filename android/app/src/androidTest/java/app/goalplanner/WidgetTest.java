@@ -52,7 +52,8 @@ public class WidgetTest {
         desc("Gym, not done").click();
         desc("Gym, done"); see("1 of 4 this week"); shot("widget-after");
 
-        openApp();
+        openApp(); // it comes back on Settings, where we left it
+        see("Appearance"); d.pressBack();
         see("1 of 4 this week"); shot("app-after-widget");
 
         // back goes to the goals page, not out of the app
