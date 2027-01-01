@@ -157,5 +157,8 @@ public class WidgetTest {
             got.append(new Data(c).photos().size()).append(" saved ").append(d.findObject(By.desc("Vision board")).getChildCount()).append(" shown; ");
         }
         assertEquals("1 saved 1 shown; 2 saved 2 shown; 3 saved 3 shown; 4 saved 4 shown; 3 saved 3 shown; 2 saved 2 shown; 1 saved 1 shown; ", got.toString());
+        desc("Vision board").click(); see("Vision board photo").click(); see("Remove").click(); rest(300);
+        d.pressHome(); desc("Gym, done"); rest(2000); shot("widget-no-photos");
+        assertTrue("photo row still there", !d.hasObject(By.desc("Vision board")));
     }
 }

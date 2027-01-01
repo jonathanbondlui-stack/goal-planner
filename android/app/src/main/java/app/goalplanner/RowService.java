@@ -3,18 +3,70 @@ package app.goalplanner;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.os.Build;
+import android.util.Base64;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
+
+import org.json.JSONObject;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 public class RowService extends RemoteViewsService {
-    @Override public RemoteViewsFactory onGetViewFactory(Intent i) { return new Rows(getApplicationContext()); }
+    @Override public RemoteViewsFactory onGetViewFactory(Intent i) { return i.getData() != null && "photos".equals(i.getData().getScheme()) ? new Photos(getApplicationContext()) : new Rows(getApplicationContext()); }
+
+    /** The vision board: one row holding up to six photos. */
+    private static final class Photos implements RemoteViewsFactory {
+        private static final int[] SLOTS = {R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5};
+        private final Context c;
+        private List<Bitmap> photos = new ArrayList<>();
+
+        Photos(Context c) { this.c = c; }
+
+        /** Small copies, because a widget may only carry a few megabytes of pictures. */
+        @Override public void onDataSetChanged() {
+            List<Bitmap> out = new ArrayList<>();
+            List<JSONObject> all = new Data(c).photos();
+            int want = all.size() > 2 ? 260 : 520;
+            for (JSONObject v : all) try {
+                byte[] raw = Base64.decode(v.optString("img").replaceFirst("^data:[^,]*,", ""), Base64.DEFAULT);
+                Bitmap b = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                if (b == null) continue;
+                float z = Math.min(1f, (float) want / Math.min(b.getWidth(), b.getHeight()));
+                int w = Math.max(1, Math.round(b.getWidth() * z)), h = Math.max(1, Math.round(b.getHeight() * z)), side = Math.min(w, h);
+                b = Bitmap.createScaledBitmap(b, w, h, true);
+                // in a row of three or more only the middle square shows
+                out.add(all.size() > 2 ? Bitmap.createBitmap(b, (w - side) / 2, (h - side) / 2, side, side) : b);
+            } catch (IllegalArgumentException ignored) { }
+            photos = out;
+        }
+
+        @Override public RemoteViews getViewAt(int at) {
+            List<Bitmap> now = photos;
+            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.photos);
+            // every slot is set each time, as the home screen reuses the old row
+            for (int i = 0; i < SLOTS.length; i++) {
+                v.setViewVisibility(SLOTS[i], i < now.size() ? View.VISIBLE : View.GONE);
+                if (i < now.size()) v.setImageViewBitmap(SLOTS[i], now.get(i));
+            }
+            v.setOnClickFillInIntent(R.id.board, new Intent());
+            return v;
+        }
+
+        @Override public int getCount() { return photos.isEmpty() ? 0 : 1; }
+        @Override public int getViewTypeCount() { return 1; }
+        @Override public long getItemId(int i) { return i; }
+        @Override public boolean hasStableIds() { return false; }
+        @Override public RemoteViews getLoadingView() { return null; }
+        @Override public void onCreate() { }
+        @Override public void onDestroy() { }
+    }
 
     private static final class Rows implements RemoteViewsFactory {
         private final Context c;

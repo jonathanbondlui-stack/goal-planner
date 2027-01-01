@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface public String load() { return data.all(); }
 
-        @JavascriptInterface public void put(String id, String v) { data.raw(id, v); if (id.startsWith("vis_")) GoalWidget.refresh(MainActivity.this); else if (!id.equals("timer")) GoalWidget.rows(MainActivity.this); }
+        @JavascriptInterface public void put(String id, String v) { data.raw(id, v); if (id.startsWith("vis_")) GoalWidget.photos(MainActivity.this); else if (!id.equals("timer")) GoalWidget.rows(MainActivity.this); }
 
         /** Lets the page say when a newer app is needed. */
         @JavascriptInterface public int version() {
