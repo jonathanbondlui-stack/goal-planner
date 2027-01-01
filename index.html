@@ -270,6 +270,15 @@ bklater:()=>{put('settings',{k:'settings',...cfg(),bkz:Date.now()+7*864e5});rend
 restoref:()=>{const i=document.createElement('input');i.type='file';i.accept='.txt,.json,text/plain,application/json';i.style.display='none';document.body.append(i);i.onchange=async()=>{const f=i.files[0];i.remove();if(f)offer(await f.text())};i.click()},
 copy:async()=>{const j=pack();try{await navigator.clipboard.writeText(j);toast('Backup copied. Paste it somewhere safe.')}catch{sheet('Backup',`<label>Select all and copy<textarea readonly rows="8">${esc(j)}</textarea></label>`)}},
 restore:()=>sheet('Paste a backup','<textarea name="j" rows="6" required aria-label="Backup text"></textarea>',f=>{setTimeout(()=>offer(f.get('j')))},'Continue'),
+goal:i=>{if(V.over!=='goal')V.hd=V.date;V.hid=i;V.over='goal';V.hm=V.date;render()},gy:y=>{V.gy=y;render()},
+newgoal:()=>sheet('New goal',`<button type="button" class="b k" data-a="gblank">${I('plus')}Make my own</button><div class="chips" style="margin:0;justify-content:flex-start">${GS.map((g,i)=>`<button type="button" style="--c:${g.col}" data-a="gidea" data-id="${i}">${g.name}</button>`).join('')}</div>`),
+gblank:()=>goalForm({type:'effort',col:COL[goals().length%12]}),gidea:i=>{const g=GS[i];goalForm({...g,parts:g.parts?.map(([name,times])=>({id:uid(),name,times}))})},editg:()=>goalForm(G(V.hid)),
+ptadd:()=>{$('#pts').insertAdjacentHTML('beforeend',ptRow());$('#pts').lastChild.querySelector('input').focus();goalUI()},ptx:(_,b)=>{b.closest('[data-pt]').remove();goalUI()},
+lev:i=>{const[g,p,n,k]=i.split('|'),id=gid(g,k.slice(0,4)),l=structuredClone(S[id]||{k:'glog',g,d:{}}),d=l.d[k]||={},off=d[p]===+n;if(off)delete d[p];else d[p]=+n;if(!Object.keys(d).length)delete l.d[k];const pn=parts(G(g)).find(x=>x.id===p)?.name||S[g].name;change(off?pn+' cleared':`${pn}: ${LV[n].toLowerCase()}`,()=>put(id,l))},
+did:i=>{const[g,k]=i.split('|'),id=gid(g,k.slice(0,4)),l=structuredClone(S[id]||{k:'glog',g,d:{}}),on=l.d[k]?._;if(on)delete l.d[k];else l.d[k]={_:3};change(on?'Removed':S[g].name+': done',()=>put(id,l))},
+addto:i=>{const g=S[i];sheet('Add to '+g.name,`<label>Amount${g.unit==='$'?', $':', '+esc(g.unit)} (use a minus to take away)<input name="v" type="number" step="any" required></label>`,f=>{setSave(i,g.cur+ +f.get('v'))},'Add')},
+archG:i=>{dlg.close();V.over=null;change('Goal archived',()=>put(i,{...S[i],arch:1}))},delG:i=>{dlg.close();V.over=null;change('Goal and its history deleted',()=>{for(const x of Object.keys(S))if(x.startsWith('glog_'+i+'_'))put(x,null);put(i,null)})},
+upG:i=>{const a=goals(),n=a.findIndex(x=>x.id===i);dlg.close();if(n<1)return toast('Already at the top.');const p=a[n-1];change('Moved up',()=>{put(i,{...S[i],ord:p.ord});put(p.id,{...S[p.id],ord:a[n].ord})})},
 close:()=>dlg.close()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)return A[b.dataset.a](b.dataset.id,b);
  const l=e.target.closest('.nt .ck li');if(l){const a=l.closest('[data-n]'),x=a.querySelector('.tx');l.classList.toggle('on');const i=a.dataset.n;change('',()=>put(i,{...S[i],html:x.innerHTML}));return}
