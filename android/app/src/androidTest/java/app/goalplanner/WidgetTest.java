@@ -150,6 +150,12 @@ public class WidgetTest {
             d.pressHome(); UiObject2 row = desc("Vision board"); rest(2000); row = d.findObject(By.desc("Vision board")); shot("widget-with-" + i);
             got.append(new Data(c).photos().size()).append(" saved ").append(row.getChildCount()).append(" shown; ");
         }
-        assertEquals("1 saved 1 shown; 2 saved 2 shown; 3 saved 3 shown; 4 saved 4 shown; ", got.toString());
+        // and a removed photo leaves it
+        for (int i = 3; i >= 1; i--) {
+            openApp(); rest(1500); see("Vision board photo").click(); see("Remove").click(); rest(300);
+            d.pressHome(); desc("Vision board"); rest(2000); shot("widget-down-to-" + i);
+            got.append(new Data(c).photos().size()).append(" saved ").append(d.findObject(By.desc("Vision board")).getChildCount()).append(" shown; ");
+        }
+        assertEquals("1 saved 1 shown; 2 saved 2 shown; 3 saved 3 shown; 4 saved 4 shown; 3 saved 3 shown; 2 saved 2 shown; 1 saved 1 shown; ", got.toString());
     }
 }
