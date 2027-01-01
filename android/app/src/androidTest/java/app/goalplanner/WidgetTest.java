@@ -213,7 +213,19 @@ public class WidgetTest {
         if (o instanceof org.json.JSONArray) { StringBuilder b = new StringBuilder("["); for (int i = 0; i < ((org.json.JSONArray) o).length(); i++) b.append(flat(((org.json.JSONArray) o).get(i))).append(','); return b + "]"; }
         return o instanceof Number ? String.valueOf(((Number) o).doubleValue()) : String.valueOf(o);
     }
-    void saveBackup() { tap("Save a backup"); see(By.text(Pattern.compile("(?i)save")), 15000); rest(1500); shot("where-to-save"); }
+    void saveBackup() {
+        BySelector button = By.text("Save a backup"), save = By.text(Pattern.compile("(?i)save"));
+        // Android 17.2 sometimes still gives the place a button had before the page scrolled, so that the tap lands on nothing.
+        // Only a button that turns out to be somewhere else is worth another try: a tap that hit it has to work.
+        for (int i = 0; i < 3; i++) {
+            UiObject2 b = see(button, 15000); android.graphics.Rect at = b.getVisibleBounds(); b.click();
+            if (d.wait(Until.hasObject(save), 10000)) break;
+            UiObject2 now = d.findObject(button);
+            if (now == null || android.graphics.Rect.intersects(at, now.getVisibleBounds())) break;
+            System.out.println("the button was not at " + at + " but at " + now.getVisibleBounds());
+        }
+        see(save, 5000); rest(1500); shot("where-to-save");
+    }
 
     /** A new phone: save a backup, lose everything, and get it all back from the file. */
     void backup(int[] colours) throws Exception {
