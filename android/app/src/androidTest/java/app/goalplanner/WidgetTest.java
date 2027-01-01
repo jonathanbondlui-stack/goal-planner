@@ -37,7 +37,7 @@ public class WidgetTest {
     /** Puts a picture in the phone's own gallery. */
     void savePicture(String name, int colour) throws Exception {
         android.content.ContentValues v = new android.content.ContentValues();
-        v.put("_display_name", name); v.put("mime_type", "image/jpeg"); v.put("relative_path", "Pictures");
+        v.put("_display_name", name); v.put("mime_type", "image/jpeg"); v.put("relative_path", "Pictures"); v.put("is_pending", 1);
         android.net.Uri u = c.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
         assertNotNull("gallery", u);
         android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1200, 1600, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(colour);
@@ -45,6 +45,8 @@ public class WidgetTest {
         android.graphics.Canvas k = new android.graphics.Canvas(b); android.graphics.Paint q = new android.graphics.Paint(); java.util.Random r = new java.util.Random(colour);
         for (int i = 0; i < 6000; i++) { q.setColor(0x66000000 | r.nextInt(0xffffff)); k.drawCircle(r.nextInt(1200), r.nextInt(1600), 4 + r.nextInt(40), q); }
         try (java.io.OutputStream o = c.getContentResolver().openOutputStream(u)) { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, o); }
+        // only now may the gallery list it, or it is listed as empty and left out
+        v.clear(); v.put("is_pending", 0); c.getContentResolver().update(u, v, null, null); rest(1500);
     }
     /** Saves a photo the way the page does. */
     void photo(int i, int colour) throws Exception {
