@@ -6,6 +6,7 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.util.Base64;
 import android.view.View;
@@ -14,6 +15,7 @@ import android.widget.RemoteViewsService;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,13 +27,13 @@ public class RowService extends RemoteViewsService {
     private static final class Photos implements RemoteViewsFactory {
         private static final int[] SLOTS = {R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5};
         private final Context c;
-        private List<Bitmap> photos = new ArrayList<>();
+        private List<Icon> photos = new ArrayList<>();
 
         Photos(Context c) { this.c = c; }
 
         /** Small copies, because a widget may only carry a few megabytes of pictures. */
         @Override public void onDataSetChanged() {
-            List<Bitmap> out = new ArrayList<>();
+            List<Icon> out = new ArrayList<>();
             List<JSONObject> all = new Data(c).photos();
             int want = all.size() > 2 ? 260 : 520;
             for (JSONObject v : all) try {
@@ -42,18 +44,22 @@ public class RowService extends RemoteViewsService {
                 int w = Math.max(1, Math.round(b.getWidth() * z)), h = Math.max(1, Math.round(b.getHeight() * z)), side = Math.min(w, h);
                 b = Bitmap.createScaledBitmap(b, w, h, true);
                 // in a row of three or more only the middle square shows
-                out.add(all.size() > 2 ? Bitmap.createBitmap(b, (w - side) / 2, (h - side) / 2, side, side) : b);
+                if (all.size() > 2) b = Bitmap.createBitmap(b, (w - side) / 2, (h - side) / 2, side, side);
+                // sent as a small JPEG: Android 16.1 keeps showing the first bitmaps a widget was ever given
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 85, o);
+                out.add(Icon.createWithData(o.toByteArray(), 0, o.size()));
             } catch (IllegalArgumentException ignored) { }
             photos = out;
         }
 
         @Override public RemoteViews getViewAt(int at) {
-            List<Bitmap> now = photos;
+            List<Icon> now = photos;
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.photos);
             // every slot is set each time, as the home screen reuses the old row
             for (int i = 0; i < SLOTS.length; i++) {
                 v.setViewVisibility(SLOTS[i], i < now.size() ? View.VISIBLE : View.GONE);
-                if (i < now.size()) v.setImageViewBitmap(SLOTS[i], now.get(i));
+                if (i < now.size()) v.setImageViewIcon(SLOTS[i], now.get(i));
             }
             v.setOnClickFillInIntent(R.id.board, new Intent());
             return v;

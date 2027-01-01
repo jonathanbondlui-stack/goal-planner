@@ -31,6 +31,17 @@ public class WidgetTest {
     void shot(String n) { d.waitForIdle(); d.takeScreenshot(new File(c.getExternalFilesDir(null), ++shots + "-" + n + ".png")); }
     UiObject2 see(BySelector s, int ms) { UiObject2 w = d.findObject(By.text("Wait")); if (w != null) w.click(); UiObject2 o = d.wait(Until.findObject(s), ms); if (o == null) shot("MISSING"); assertNotNull("not on screen: " + s, o); return o; }
     UiObject2 see(String t) { return see(By.text(Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL)), 15000); }
+    /** Taps a button of the page by its label, which newer Androids pass on as a description instead of text. The page may redraw between finding and tapping, so look again then. */
+    void tap(String t) {
+        Pattern p = Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL);
+        for (long end = System.currentTimeMillis() + 15000; System.currentTimeMillis() < end; rest(300)) try {
+            for (BySelector s : new BySelector[]{By.text(t).clickable(true), By.desc(t).clickable(true), By.text(p), By.desc(p)}) {
+                UiObject2 o = d.findObject(s);
+                if (o != null) { o.click(); return; }
+            }
+        } catch (androidx.test.uiautomator.StaleObjectException ignored) { }
+        shot("MISSING"); throw new AssertionError("nothing to tap: " + t);
+    }
     UiObject2 desc(String t) { return see(By.desc(t), 15000); }
     void openApp() { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     void addGoal(String name) { see(By.text(name).clickable(true), 15000).click(); see("What kind of goal"); for (int i = 0; i < 5 && !d.hasObject(By.text("Add goal")); i++) { d.swipe(d.getDisplayWidth() / 2, d.getDisplayHeight() * 7 / 10, d.getDisplayWidth() / 2, d.getDisplayHeight() * 3 / 10, 20); rest(700); } shot("new-goal"); see("Add goal").click(); rest(1500); }
@@ -77,10 +88,10 @@ public class WidgetTest {
     }
     void addFromPhone(String name, int colour) throws Exception {
         savePicture(name, colour);
-        openApp(); rest(1500); /* the page draws itself again on opening */ see("Add a photo").click(); see("Choose from my phone").click(); rest(3000);
-        pickNewest(); see("Your photo"); see("Done").click(); rest(300);
+        openApp(); rest(1500); /* the page draws itself again on opening */ tap("Add a photo"); tap("Choose from my phone"); rest(3000);
+        pickNewest(); see("Your photo"); tap("Done"); rest(300);
     }
-    void removeFirst() { see("Vision board photo").click(); see("Remove").click(); rest(300); }
+    void removeFirst() { tap("Vision board photo"); tap("Remove"); rest(300); }
     /** The phone's list shows pictures without their names, newest at the top left. */
     void pickNewest() {
         UiObject2 pic = d.findObject(By.res(Pattern.compile(".*:id/icon_thumb")));
@@ -94,8 +105,8 @@ public class WidgetTest {
         addGoal("Healthy body");
         see("Gym"); shot("app");
 
-        see(By.text("Settings").clickable(true), 15000).click();
-        see("Add the widget").click();
+        tap("Settings");
+        tap("Add the widget");
         see(By.text(Pattern.compile("(?i)add( to home screen| automatically)?")), 15000); shot("add-widget"); assertTrue("preview is broken", !d.hasObject(By.textContains("t add widget")));
         d.findObject(By.text(Pattern.compile("(?i)add( to home screen| automatically)?"))).click();
         Thread.sleep(2000);
@@ -111,12 +122,12 @@ public class WidgetTest {
         see("1 of 4 this week"); shot("app-after-widget");
 
         // back goes to the goals page, not out of the app
-        see(By.text("Healthy body").clickable(true), 15000).click();
+        tap("Healthy body");
         see("Edit goal"); d.pressBack();
         see("Today's check-in"); shot("after-back");
 
         // the other direction: a change in the app reaches the widget, and back again
-        see(By.text("Add a goal"), 15000).click();
+        tap("Add a goal");
         addGoal("Get better at golf");
         d.pressHome();
         desc("Get better at golf, not done").click();
@@ -127,7 +138,7 @@ public class WidgetTest {
         see("0 of 4 this week"); see("1 of 3 this week"); shot("app-end");
 
         // a savings goal shows its progress, and the tiles follow light mode
-        see(By.text("Add a goal"), 15000).click();
+        tap("Add a goal");
         addGoal("Travel overseas");
         d.pressHome();
         desc("Get better at golf, done"); rest(1500);
@@ -139,8 +150,8 @@ public class WidgetTest {
 
         // five photos sit in a row above the goals and open the vision board
         openApp(); see("Today's check-in");
-        see("Add photos of what you're working towards").click();
-        see("Add a photo").click(); see("Choose from my phone"); see(By.text("Beach").clickable(true), 5000).click(); rest(8000); shot("photo-search"); // needs a busy outside service, so look at the picture
+        tap("Add photos of what you're working towards");
+        tap("Add a photo"); see("Choose from my phone"); see(By.text("Beach").clickable(true), 5000).click(); rest(8000); shot("photo-search"); // needs a busy outside service, so look at the picture
         d.pressBack(); see(By.text("Vision board"), 5000); d.pressHome();
         int[] colours = {0xff3f7fbf, 0xff4f9f5f, 0xffd98f4f, 0xffb35f8f, 0xff6f5fbf};
         for (int i = 0; i < 5; i++) photo(i, colours[i]);
@@ -154,12 +165,12 @@ public class WidgetTest {
 
         // a picture saved on the phone, for example from Pinterest, can go on the board
         savePicture("goal-test.jpg", 0xffc0392b);
-        see(By.text("Vision board").clickable(true), 15000).click();
-        see("Reason 1"); see("Add a photo").click(); see("Choose from my phone").click();
+        tap("Vision board");
+        see("Reason 1"); tap("Add a photo"); tap("Choose from my phone");
         rest(4000); shot("phone-photos");
         pickNewest();
         see("Your photo"); shot("phone-photo-added");
-        see("Done").click(); rest(1500); shot("board-with-phone-photo");
+        tap("Done"); rest(1500); shot("board-with-phone-photo");
         assertEquals("photo was not saved", 6, new Data(c).photos().size());
 
         // photos added one at a time each reach the widget, whether or not Done is tapped
@@ -174,7 +185,7 @@ public class WidgetTest {
         openApp(); rest(25000); removeFirst(); addFromPhone("swap-later.jpg", 0xff202020); wrong.append(differs("swapped-later"));
         for (int i = 3; i >= 1; i--) { openApp(); rest(1500); removeFirst(); wrong.append(differs("down-to-" + i)); }
         assertEquals("", wrong.toString());
-        desc("Vision board").click(); see("Vision board photo").click(); see("Remove").click(); rest(300);
+        desc("Vision board").click(); tap("Vision board photo"); tap("Remove"); rest(300);
         d.pressHome(); desc("Gym, done"); rest(2000); shot("widget-no-photos");
         assertTrue("photo row still there", !d.hasObject(By.desc("Vision board")));
     }
