@@ -195,5 +195,65 @@ public class WidgetTest {
         desc("Vision board").click(); tap("Vision board photo"); tap("Remove"); rest(300);
         d.pressHome(); desc("Gym, done"); rest(2000); shot("widget-no-photos");
         assertTrue("photo row still there", !d.hasObject(By.desc("Vision board")));
+        backup(colours);
+    }
+
+    /** Everything saved, in an order that does not matter, without the date of the last backup. */
+    java.util.TreeMap<String, String> everything() throws Exception {
+        java.util.TreeMap<String, String> out = new java.util.TreeMap<>();
+        for (java.util.Map.Entry<String, ?> e : c.getSharedPreferences("goals", 0).getAll().entrySet()) {
+            org.json.JSONObject v = new org.json.JSONObject((String) e.getValue());
+            v.remove("bk");
+            if (!e.getKey().equals("timer")) out.put(e.getKey(), flat(v));
+        }
+        return out;
+    }
+    static String flat(Object o) throws Exception {
+        if (o instanceof org.json.JSONObject) { java.util.TreeMap<String, String> m = new java.util.TreeMap<>(); for (java.util.Iterator<String> i = ((org.json.JSONObject) o).keys(); i.hasNext(); ) { String k = i.next(); m.put(k, flat(((org.json.JSONObject) o).get(k))); } return m.toString(); }
+        if (o instanceof org.json.JSONArray) { StringBuilder b = new StringBuilder("["); for (int i = 0; i < ((org.json.JSONArray) o).length(); i++) b.append(flat(((org.json.JSONArray) o).get(i))).append(','); return b + "]"; }
+        return o instanceof Number ? String.valueOf(((Number) o).doubleValue()) : String.valueOf(o);
+    }
+    void saveBackup() { tap("Save a backup"); see(By.text(Pattern.compile("(?i)save")), 15000); rest(1500); shot("where-to-save"); }
+
+    /** A new phone: save a backup, lose everything, and get it all back from the file. */
+    void backup(int[] colours) throws Exception {
+        // six photos and a whole year of ticks, with the kind of words people type
+        for (int i = 0; i < 5; i++) photo(i, colours[i]);
+        photo(5, 0xff308080);
+        org.json.JSONObject v = new Data(c).get("vis_test0"); new Data(c).put("vis_test0", v.put("name", "Mum's \"big\" trip <3 & more \u2013 \u65e5\u672c \ud83c\udfcc"));
+        for (String id : new Data(c).ids()) {
+            org.json.JSONObject g = new Data(c).get(id);
+            if (!g.optString("k").equals("goal") || g.optString("type").equals("save")) continue;
+            org.json.JSONObject days = new org.json.JSONObject();
+            for (java.time.LocalDate x = java.time.LocalDate.of(java.time.LocalDate.now().getYear() - 1, 1, 1); x.getYear() < java.time.LocalDate.now().getYear(); x = x.plusDays(1)) days.put(x.toString(), new org.json.JSONObject().put(Goals.parts(g).get(0).optString("id"), 3));
+            new Data(c).put("glog_" + id + "_" + (java.time.LocalDate.now().getYear() - 1), new org.json.JSONObject().put("k", "glog").put("g", id).put("d", days));
+        }
+        openApp(); rest(1500); tap("Back"); see("Today's check-in"); tap("Settings"); see("Appearance");
+        for (int i = 0; i < 6 && !d.hasObject(By.text("Save a backup")); i++) { d.swipe(d.getDisplayWidth() / 2, d.getDisplayHeight() * 7 / 10, d.getDisplayWidth() / 2, d.getDisplayHeight() * 3 / 10, 20); rest(700); }
+
+        // giving up must not count as a backup
+        saveBackup();
+        for (int i = 0; i < 3 && !d.hasObject(By.text("Save a backup")); i++) { d.pressBack(); rest(1200); }
+        see("No backup yet"); assertTrue("cancelled backup got a date", new Data(c).get("settings") == null || !new Data(c).get("settings").has("bk"));
+        saveBackup();
+        d.findObject(By.text(Pattern.compile("(?i)save"))).click();
+        see("Last backup"); shot("backup-saved");
+        java.util.TreeMap<String, String> before = everything();
+
+        d.pressHome(); rest(1000);
+        for (String id : before.keySet()) new Data(c).raw(id, "");
+        new Data(c).raw("settings", ""); GoalWidget.refresh(c); rest(1500); shot("widget-empty");
+        openApp(); rest(1500); see("No backup yet"); shot("lost-everything");
+        tap("Restore"); rest(3000); shot("choose-backup");
+        see(By.textContains("goal-planner-backup"), 15000).click();
+        see("Restore this backup"); shot("restore-question");
+        long t = System.currentTimeMillis();
+        UiObject2 yes = null; for (UiObject2 o : d.findObjects(By.text("Restore"))) yes = o; // the last one is in the question
+        yes.click(); see("Backup restored"); System.out.println("restored in " + (System.currentTimeMillis() - t) + " ms");
+        shot("restored");
+        java.util.TreeMap<String, String> after = everything(); after.remove("settings"); before.remove("settings");
+        assertEquals("other items came back", before.keySet(), after.keySet());
+        for (String id : before.keySet()) assertEquals("changed on the way: " + id, before.get(id), after.get(id));
+        assertEquals("", differs("restored")); desc("Gym, done");
     }
 }

@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private Data data;
     private ValueCallback<Uri[]> picked;
     private boolean vision;
+    private String saved; // how saving a backup went, told to the page once it is awake again
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -69,7 +70,21 @@ public class MainActivity extends Activity {
 
     private void open(Intent i) { try { startActivity(i); } catch (ActivityNotFoundException ignored) { } }
 
+    /** The backup waits here while the person chooses where to put it. */
+    private File waiting() { return new File(getCacheDir(), "backup.txt"); }
+
     @Override protected void onActivityResult(int code, int result, Intent i) {
+        if (code == 2) {
+            if (result != RESULT_OK || i == null || i.getData() == null) saved = "cancelled";
+            else try (java.io.InputStream in = new java.io.FileInputStream(waiting()); java.io.OutputStream o = getContentResolver().openOutputStream(i.getData(), "w")) {
+                byte[] b = new byte[8192];
+                for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                o.flush();
+                saved = "saved";
+            } catch (IOException | RuntimeException e) { saved = "failed"; }
+            waiting().delete();
+            return;
+        }
         if (picked != null) picked.onReceiveValue(result == RESULT_OK && i != null && i.getData() != null ? new Uri[]{i.getData()} : null);
         picked = null;
     }
@@ -81,6 +96,8 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.goalSync&&goalSync()", null);
         if (vision) web.evaluateJavascript("window.goalOpen&&goalOpen()", null);
         vision = false;
+        if (saved != null) web.evaluateJavascript("window.goalSaved&&goalSaved('" + saved + "')", null);
+        saved = null;
     }
     // the photos on the widget open the vision board
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); vision = VISION.equals(i.getAction()); }
@@ -100,6 +117,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean pin() {
             AppWidgetManager m = getSystemService(AppWidgetManager.class);
             return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(MainActivity.this, GoalWidget.class), null, null);
+        }
+
+        /** Asks where to keep a backup, such as Google Drive or Downloads, and puts it there. */
+        @JavascriptInterface public void save(String name, String base64) {
+            try (FileOutputStream o = new FileOutputStream(waiting())) { o.write(Base64.decode(base64, Base64.DEFAULT)); } catch (IOException e) { runOnUiThread(() -> web.evaluateJavascript("goalSaved('failed')", null)); return; }
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, name);
+            runOnUiThread(() -> { try { startActivityForResult(i, 2); } catch (ActivityNotFoundException e) { web.evaluateJavascript("goalSaved('failed')", null); } });
         }
 
         @JavascriptInterface public void share(String name, String type, String base64) {

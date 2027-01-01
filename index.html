@@ -87,7 +87,9 @@ let S={},col=null,ready=false,batch=null,memo=new Map();const LS='habit-planner-
 const W=window.GoalWidget,fromApp=()=>{try{S=JSON.parse(W.load())||{}}catch{}memo.clear()};if(W)window.goalSync=()=>{fromApp();render();redraw()};
 // saving any photo makes the app draw the widget's whole photo row again, so opening the app puts right a row that missed a change
 const redraw=()=>setTimeout(()=>{const v=vis()[0];if(v)W.put(v.id,JSON.stringify(S[v.id]))},600);
-const send=async f=>{const u=new Uint8Array(await f.arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));W.share(f.name,f.type,btoa(b))};
+const b64=async f=>{const u=new Uint8Array(await f.arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b)},send=async f=>W.share(f.name,f.type,await b64(f));
+// the app says how saving a backup went, so the date of the last one is only ever that of a file that exists
+const backedUp=()=>{put('settings',{k:'settings',...cfg(),bk:Date.now()});render()};window.goalSaved=r=>{if(r==='saved'){backedUp();toast('Backup saved.')}else toast(r==='cancelled'?'Backup cancelled.':'The backup could not be saved there. Try another place.')};
 const local=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch{}};
 async function flush(id){if(busy.has(id))return;busy.add(id);let tries=0;
  while(dirty.has(id)){const v=dirty.get(id);try{v?await col.doc(id).set(JSON.parse(JSON.stringify(v))):await col.doc(id).delete();if(dirty.get(id)===v)dirty.delete(id);tries=0}
@@ -113,7 +115,7 @@ const occ=(r,k)=>r.r==='daily'||(r.r==='weekly'&&r.days?.includes(D(k).getDay())
 
 // ---- views
 const APK='https://github.com/jonathanbondlui-stack/goal-planner/releases/latest/download/goal-planner.apk';
-const VER=22; // keep in step with the cache name in sw.js
+const VER=23; // keep in step with the cache name in sw.js
 const V={gy:'',date:now(),over:null,hid:null,hm:now()};
 const ib=(a,i,l)=>`<button class="ib" data-a="${a}" aria-label="${l}">${I(i)}</button>`,top=(l,t,r)=>`<header><div>${l}</div><h1>${esc(t)}</h1><div>${r}</div></header>`;
 const wd=[...'0123456'].map(n=>F(new Date(2023,0,1+ +n),{weekday:'short'})),order=()=>wd.map((_,i)=>(i+ws())%7);
@@ -310,7 +312,7 @@ remadd:()=>{$('#rems').insertAdjacentHTML('beforeend',remRow({t:'08:00',r:'daily
 cfg:i=>{const[k,v]=i.split(':');change('',()=>put('settings',{k:'settings',...cfg(),[k]:k==='theme'?v:+v}))},
 timer:i=>{if(i&&!TM().run&&!TM().acc)tset({h:i+'|'+parts(G(i))[0].id});V.tb=V.over==='goal'?V.hid:'';if(V.over==='goal')V.date=V.hd;V.over='timer';render()},
 tmode:m=>{const t=TM();if(t.run||t.acc)return toast('Stop the timer before switching.');tset({mode:m});render()},tgo:()=>{const t=TM();if(!ready)return;try{ac||=new AudioContext();ac.resume()}catch{}tset(t.run?{run:null,acc:t.acc+Date.now()-t.run,ev:[...t.ev,[Date.now(),'Pause']]}:{run:Date.now(),ev:[...t.ev,[Date.now(),t.acc?'Resume':'Start']]});render()},tstop:()=>tstop(),
-backup:async()=>{if(!ready)return;const file=new File([pack()],'goal-planner-backup-'+now()+'.txt',{type:'text/plain'}),ok=()=>{put('settings',{k:'settings',...cfg(),bk:Date.now()});render()};if(W){await send(file);return ok()}
+backup:async()=>{if(!ready)return;const file=new File([pack()],'goal-planner-backup-'+now()+'.txt',{type:'text/plain'}),ok=backedUp;if(W?.save)return W.save(file.name,await b64(file));if(W){await send(file);return ok()}
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file],title:'Goal planner backup'});ok();return toast('Backup saved or sent.')}catch(e){if(e.name==='AbortError')return toast('Backup cancelled.')}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);ok();toast('Backup file downloaded.')},
 bklater:()=>{put('settings',{k:'settings',...cfg(),bkz:Date.now()+7*864e5});render()},
