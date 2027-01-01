@@ -14,7 +14,9 @@ import java.util.Map;
 public class GoalsTest {
     static class Mem implements Goals.Store {
         final Map<String, String> m = new LinkedHashMap<>();
-        public JSONObject get(String id) { return m.containsKey(id) ? new JSONObject(m.get(id)) : null; }
+        public JSONObject get(String id) {
+            try { return m.containsKey(id) ? new JSONObject(m.get(id)) : null; } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
+        }
         public Iterable<String> ids() { return m.keySet(); }
         public void put(String id, JSONObject v) { m.put(id, v.toString()); }
     }
@@ -38,7 +40,7 @@ public class GoalsTest {
         assertEquals("Golf|tick|1|1 this week, target met\nGym|tick|1|2 of 4 this week\nStretch|tick|0|0 days this week\nTravel|save|73|$3,650.5 of $5,000\nFamily|tick|3|1 of 1 this fortnight, done\n", b.toString());
     }
 
-    @Test public void tappingAgainClears() {
+    @Test public void tappingAgainClears() throws Exception {
         s.m.put("a", "{k:goal,name:Golf,type:effort}");
         Goals.log(s, "a", "_", fri);
         assertEquals(1, Goals.logged(s, "a", "_", fri));
