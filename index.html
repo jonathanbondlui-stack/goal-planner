@@ -111,7 +111,7 @@ const occ=(r,k)=>r.r==='daily'||(r.r==='weekly'&&r.days?.includes(D(k).getDay())
 
 // ---- views
 const APK='https://github.com/jonathanbondlui-stack/goal-planner/releases/latest/download/goal-planner.apk';
-const VER=15; // keep in step with the cache name in sw.js
+const VER=16; // keep in step with the cache name in sw.js
 const V={gy:'',date:now(),over:null,hid:null,hm:now()};
 const ib=(a,i,l)=>`<button class="ib" data-a="${a}" aria-label="${l}">${I(i)}</button>`,top=(l,t,r)=>`<header><div>${l}</div><h1>${esc(t)}</h1><div>${r}</div></header>`;
 const wd=[...'0123456'].map(n=>F(new Date(2023,0,1+ +n),{weekday:'short'})),order=()=>wd.map((_,i)=>(i+ws())%7);
@@ -269,7 +269,7 @@ function keep(img,by){if(vis().length>=VMAX){dlg.close();return toast('Your boar
 const IDEAS=['Beach','Japan','Paris','Mountain','Home','Living room','Family','Healthy food','Running','Golf','Plants','Dog','Books','Camping','Graduation','Wedding'];let found=[],fq=0;
 const ask=async(q,more)=>{const r=await fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:6,gsrlimit:12,gsrsearch:q+' filetype:bitmap '+more,prop:'imageinfo',iiprop:'url|size|extmetadata',iiurlwidth:330,iiextmetadatafilter:'LicenseShortName|Artist'}));if(!r.ok)throw 0;const j=await r.json();if(j.error)throw 0;
  return Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).map(p=>{const i=p.imageinfo?.[0],m=i?.extmetadata||{},a=new DOMParser().parseFromString(m.Artist?.value||'','text/html').body.textContent.trim().slice(0,60);return{t:i?.thumburl,w:i?.width,by:[a,m.LicenseShortName?.value].filter(Boolean).join(', ')}}).filter(x=>/^https:\/\/[a-z]+\.wikimedia\.org\//.test(x.t))};
-async function find(q){q=q.replace(/[^\p{L}\p{N} ]/gu,' ').trim();if(!q)return;const n=++fq,say=t=>{if(n===fq&&$('#fm'))$('#fm').textContent=t},show=()=>{if(n===fq&&$('#fr'))$('#fr').innerHTML=found.map((x,i)=>`<button type="button" data-a="vpick" data-id="${i}" aria-label="Use photo ${i+1}"><img src="${esc(x.t)}" alt=""></button>`).join('')};
+async function find(q){q=q.replace(/[^\p{L}\p{N} ]/gu,' ').trim();if(!q)return;const n=++fq,say=t=>{if(n===fq&&$('#fm'))$('#fm').textContent=t},show=()=>{if(n===fq&&$('#fr'))$('#fr').innerHTML=found.map((x,i)=>`<button type="button" data-a="vpick" data-id="${i}" aria-label="Use photo ${i+1}"><img src="${esc(x.t)}" alt="" onerror="this.parentNode.remove()"></button>`).join('')};
  found=[];show();$('#fi').hidden=true;$('#fx').hidden=false;$('#fx').innerHTML=[['Pinterest','https://www.pinterest.com/search/pins/?q='+encodeURIComponent(q)],['Pexels','https://www.pexels.com/search/'+encodeURIComponent(q)+'/']].map(([l,u])=>`<a class="b" style="color:var(--ink)" href="${esc(u)}" target="_blank" rel="noopener">Search ${l}</a>`).join('');say('Looking for photos…');let bad=0;const w=q.split(/ +/).map(x=>'intitle:'+x).join(' '),two=await Promise.all([ask(w,'intitle:Unsplash'),ask(w,'incategory:"Quality images"')].map(p=>p.catch(()=>{bad++;return[]})));if(n!==fq)return;
  found=two.flat().filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i).slice(0,24);show();
  say(found.length?'Tap a photo to add it, or look for more on Pinterest or Pexels.':(bad?"Photo search isn't answering right now.":'No good match here.')+' Try Pinterest or Pexels: save a picture to your phone, then come back and tap Choose from my phone.')}

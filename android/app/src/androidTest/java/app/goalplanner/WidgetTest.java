@@ -34,6 +34,15 @@ public class WidgetTest {
     UiObject2 desc(String t) { return see(By.desc(t), 15000); }
     void openApp() { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     void addGoal(String name) { see(By.text(name).clickable(true), 15000).click(); see("What kind of goal"); for (int i = 0; i < 5 && !d.hasObject(By.text("Add goal")); i++) { d.swipe(d.getDisplayWidth() / 2, d.getDisplayHeight() * 7 / 10, d.getDisplayWidth() / 2, d.getDisplayHeight() * 3 / 10, 20); rest(700); } shot("new-goal"); see("Add goal").click(); rest(1500); }
+    /** Puts a picture in the phone's own gallery. */
+    void savePicture(String name) throws Exception {
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put("_display_name", name); v.put("mime_type", "image/jpeg"); v.put("relative_path", "Pictures");
+        android.net.Uri u = c.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        assertNotNull("gallery", u);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1200, 1600, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(0xffc0392b);
+        try (java.io.OutputStream o = c.getContentResolver().openOutputStream(u)) { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, o); }
+    }
     /** Saves a photo the way the page does. */
     void photo(int i, int colour) throws Exception {
         android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(i % 2 == 0 ? 900 : 600, i % 2 == 0 ? 600 : 900, android.graphics.Bitmap.Config.ARGB_8888);
@@ -107,5 +116,15 @@ public class WidgetTest {
         desc("Vision board").click();
         see("Reason 1"); shot("vision-board");
         d.pressBack(); see("Today's check-in"); shot("app-photos");
+
+        // a picture saved on the phone, for example from Pinterest, can go on the board
+        savePicture("goal-test.jpg");
+        see(By.text("Vision board").clickable(true), 15000).click();
+        see("Reason 1"); see("Add a photo").click(); see("Choose from my phone").click();
+        rest(4000); shot("phone-photos");
+        see(By.textContains("goal-test"), 15000).click();
+        see("Your photo"); shot("phone-photo-added");
+        see("Done").click(); rest(1500); shot("board-with-phone-photo");
+        assertEquals("photo was not saved", 6, new Data(c).photos().size());
     }
 }
