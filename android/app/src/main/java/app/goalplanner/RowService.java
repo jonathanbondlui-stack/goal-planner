@@ -21,7 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RowService extends RemoteViewsService {
-    @Override public RemoteViewsFactory onGetViewFactory(Intent i) { return i.getData() != null && "photos".equals(i.getData().getScheme()) ? new Photos(getApplicationContext()) : new Rows(getApplicationContext()); }
+    @Override public RemoteViewsFactory onGetViewFactory(Intent i) { return i.getData() != null && "photos".equals(i.getData().getScheme()) ? photos(getApplicationContext()) : goals(getApplicationContext()); }
+
+    static RemoteViewsFactory photos(Context c) { return new Photos(c); }
+    static RemoteViewsFactory goals(Context c) { return new Rows(c); }
 
     /** The vision board: one row holding up to six photos. */
     private static final class Photos implements RemoteViewsFactory {
@@ -45,7 +48,7 @@ public class RowService extends RemoteViewsService {
                 b = Bitmap.createScaledBitmap(b, w, h, true);
                 // in a row of three or more only the middle square shows
                 if (all.size() > 2) b = Bitmap.createBitmap(b, (w - side) / 2, (h - side) / 2, side, side);
-                // sent as a small JPEG: Android 16.1 keeps showing the first bitmaps a widget was ever given
+                // sent as a small JPEG, which is far lighter than a bitmap now that it goes along with every tick
                 ByteArrayOutputStream o = new ByteArrayOutputStream();
                 b.compress(Bitmap.CompressFormat.JPEG, 85, o);
                 out.add(Icon.createWithData(o.toByteArray(), 0, o.size()));
