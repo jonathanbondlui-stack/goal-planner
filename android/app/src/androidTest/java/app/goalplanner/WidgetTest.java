@@ -30,7 +30,12 @@ public class WidgetTest {
 
     void shot(String n) { d.waitForIdle(); d.takeScreenshot(new File(c.getExternalFilesDir(null), ++shots + "-" + n + ".png")); }
     UiObject2 see(BySelector s, int ms) { UiObject2 w = d.findObject(By.text("Wait")); if (w != null) w.click(); UiObject2 o = d.wait(Until.findObject(s), ms); if (o == null) shot("MISSING"); assertNotNull("not on screen: " + s, o); return o; }
-    UiObject2 see(String t) { return see(By.text(Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL)), 15000); }
+    UiObject2 see(String t) {
+        Pattern p = Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL);
+        // Android 17 passes on the label of a button without words as a description
+        for (long end = System.currentTimeMillis() + 15000; System.currentTimeMillis() < end; rest(200)) { UiObject2 o = d.findObject(By.text(p)); if (o == null) o = d.findObject(By.desc(p)); if (o != null) return o; }
+        return see(By.text(p), 1000);
+    }
     /** Taps a button of the page by its label, which newer Androids pass on as a description instead of text. The page may redraw between finding and tapping, so look again then. */
     void tap(String t) {
         Pattern p = Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL);
