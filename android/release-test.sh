@@ -9,8 +9,15 @@ adb shell dumpsys package app.goalplanner | grep versionCode
 adb install -r ../release/goal-planner.apk || exit 1
 adb shell dumpsys package app.goalplanner | grep versionCode
 adb shell input keyevent HOME; sleep 25
-adb logcat -c
-adb shell am start -W -n app.goalplanner/.MainActivity; sleep 30
-adb exec-out screencap -p > shots/release.png
-adb logcat -b crash -d | tail -40 > shots/log.txt
-adb shell uiautomator dump /sdcard/w.xml >/dev/null && adb shell cat /sdcard/w.xml | grep -q "What do you want from" && adb shell pidof app.goalplanner
+for try in 1 2 3; do
+  adb logcat -c
+  adb shell am start -W -n app.goalplanner/.MainActivity; sleep 30
+  adb exec-out screencap -p > shots/release.png
+  adb logcat -b crash -d | tail -40 > shots/log.txt
+  adb logcat -d | grep -E "Killing.*app.goalplanner|Process app.goalplanner.*died" | tee -a shots/log.txt
+  adb shell uiautomator dump /sdcard/w.xml >/dev/null && adb shell cat /sdcard/w.xml | grep -q "What do you want from" && adb shell pidof app.goalplanner && exit 0
+  # Android closes apps using Google Play services when it updates itself: only that is worth a retry (see test.sh)
+  grep "Killing.*app.goalplanner" shots/log.txt | grep -q "dying proc com.google.android.gms" || exit 1
+  echo "Google Play services restarted during try $try"; sleep 20
+done
+exit 1
