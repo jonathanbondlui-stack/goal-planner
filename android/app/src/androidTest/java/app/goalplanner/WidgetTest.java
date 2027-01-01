@@ -35,12 +35,15 @@ public class WidgetTest {
     void openApp() { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     void addGoal(String name) { see(By.text(name).clickable(true), 15000).click(); see("What kind of goal"); for (int i = 0; i < 5 && !d.hasObject(By.text("Add goal")); i++) { d.swipe(d.getDisplayWidth() / 2, d.getDisplayHeight() * 7 / 10, d.getDisplayWidth() / 2, d.getDisplayHeight() * 3 / 10, 20); rest(700); } shot("new-goal"); see("Add goal").click(); rest(1500); }
     /** Puts a picture in the phone's own gallery. */
-    void savePicture(String name) throws Exception {
+    void savePicture(String name, int colour) throws Exception {
         android.content.ContentValues v = new android.content.ContentValues();
         v.put("_display_name", name); v.put("mime_type", "image/jpeg"); v.put("relative_path", "Pictures");
         android.net.Uri u = c.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
         assertNotNull("gallery", u);
-        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1200, 1600, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(0xffc0392b);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1200, 1600, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(colour);
+        // busy like a real photo, so it is about as large
+        android.graphics.Canvas k = new android.graphics.Canvas(b); android.graphics.Paint q = new android.graphics.Paint(); java.util.Random r = new java.util.Random(colour);
+        for (int i = 0; i < 6000; i++) { q.setColor(0x66000000 | r.nextInt(0xffffff)); k.drawCircle(r.nextInt(1200), r.nextInt(1600), 4 + r.nextInt(40), q); }
         try (java.io.OutputStream o = c.getContentResolver().openOutputStream(u)) { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, o); }
     }
     /** Saves a photo the way the page does. */
@@ -50,6 +53,11 @@ public class WidgetTest {
         android.graphics.Paint q = new android.graphics.Paint(); q.setColor(0xffffffff); k.drawCircle(b.getWidth() / 2f, b.getHeight() / 2f, 200, q);
         java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, o);
         new Data(c).put("vis_test" + i, new org.json.JSONObject().put("k", "vis").put("name", "Reason " + (i + 1)).put("ord", i).put("img", "data:image/jpeg;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP)));
+    }
+    /** The phone's list shows pictures without their names, newest at the top left. */
+    void pickNewest() {
+        UiObject2 pic = d.findObject(By.res(Pattern.compile(".*:id/icon_thumb")));
+        if (pic != null) pic.click(); else d.click(d.getDisplayWidth() / 5, d.getDisplayHeight() * 32 / 100);
     }
     static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new IllegalStateException(e); } }
 
@@ -118,15 +126,28 @@ public class WidgetTest {
         d.pressBack(); see("Today's check-in"); shot("app-photos");
 
         // a picture saved on the phone, for example from Pinterest, can go on the board
-        savePicture("goal-test.jpg");
+        savePicture("goal-test.jpg", 0xffc0392b);
         see(By.text("Vision board").clickable(true), 15000).click();
         see("Reason 1"); see("Add a photo").click(); see("Choose from my phone").click();
         rest(4000); shot("phone-photos");
-        // the list shows pictures without their names; ours is the only one, top left
-        UiObject2 pic = d.findObject(By.res(Pattern.compile(".*:id/icon_thumb")));
-        if (pic != null) pic.click(); else d.click(d.getDisplayWidth() / 5, d.getDisplayHeight() * 32 / 100);
+        pickNewest();
         see("Your photo"); shot("phone-photo-added");
         see("Done").click(); rest(1500); shot("board-with-phone-photo");
         assertEquals("photo was not saved", 6, new Data(c).photos().size());
+
+        // photos added one at a time each reach the widget, whether or not Done is tapped
+        d.pressHome(); rest(1000);
+        for (String id : c.getSharedPreferences("goals", 0).getAll().keySet().toArray(new String[0])) if (id.startsWith("vis_")) new Data(c).raw(id, "");
+        GoalWidget.refresh(c); rest(1500);
+        StringBuilder got = new StringBuilder();
+        for (int i = 1; i <= 4; i++) {
+            savePicture("one-" + i + ".jpg", colours[i]);
+            openApp(); see("Add a photo").click(); see("Choose from my phone").click(); rest(3000);
+            pickNewest(); see("Your photo");
+            if (i % 2 == 0) { see("Done").click(); rest(300); } else d.pressBack();
+            d.pressHome(); UiObject2 row = desc("Vision board"); rest(2000); row = d.findObject(By.desc("Vision board")); shot("widget-with-" + i);
+            got.append(new Data(c).photos().size()).append(" saved ").append(row.getChildCount()).append(" shown; ");
+        }
+        assertEquals("1 saved 1 shown; 2 saved 2 shown; 3 saved 3 shown; 4 saved 4 shown; ", got.toString());
     }
 }
