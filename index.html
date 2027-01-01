@@ -111,7 +111,7 @@ const occ=(r,k)=>r.r==='daily'||(r.r==='weekly'&&r.days?.includes(D(k).getDay())
 
 // ---- views
 const APK='https://github.com/jonathanbondlui-stack/goal-planner/releases/latest/download/goal-planner.apk';
-const VER=18; // keep in step with the cache name in sw.js
+const VER=19; // keep in step with the cache name in sw.js
 const V={gy:'',date:now(),over:null,hid:null,hm:now()};
 const ib=(a,i,l)=>`<button class="ib" data-a="${a}" aria-label="${l}">${I(i)}</button>`,top=(l,t,r)=>`<header><div>${l}</div><h1>${esc(t)}</h1><div>${r}</div></header>`;
 const wd=[...'0123456'].map(n=>F(new Date(2023,0,1+ +n),{weekday:'short'})),order=()=>wd.map((_,i)=>(i+ws())%7);
@@ -267,12 +267,14 @@ const shrink=src=>new Promise((ok,no)=>{const i=new Image;i.crossOrigin='anonymo
 function keep(img,by){if(vis().length>=VMAX){dlg.close();return toast('Your board is full. Remove a photo to add another.')}const id='vis_'+uid();change('Photo added',()=>put(id,{k:'vis',img,name:'',by:by||'',ord:Date.now()}));A.vedit(id)}
 // free photos from Pixabay, using the key in pixabay-key.txt (its rules: say where photos come from, remember a search for a day, keep our own copy). Without a key, or once its free searches run out, Wikimedia Commons: the stock-style ones first, then its best-rated. Every word must be in the photo's title, or it finds strong bridges for "strong man"
 const IDEAS=['Beach','Japan','Paris','Mountain','Home','Living room','Family','Healthy food','Running','Golf','Plants','Dog','Books','Camping','Graduation','Wedding'];let found=[],fq=0;
-let pxk;const pixabay=async q=>{const K='goal-photo-searches',id=q.toLowerCase();let old={};try{old=JSON.parse(localStorage.getItem(K))||{}}catch{}
+// Pixabay takes every word literally ("new car" finds New York), so small words are left out
+const SMALL=/\b(i|want|to|a|an|the|my|our|your|of|for|buy|buying|get|getting|own|have|having|be|become|go|going|pay|paying|off|more|dream|new(?! (york|zealand|orleans|delhi|south|year|caledonia)))\b/gi;
+let pxk;const pixabay=async q=>{q=q.replace(SMALL,' ').replace(/\s+/g,' ').trim()||q;const K='goal-photo-searches',id=q.toLowerCase();let old={};try{old=JSON.parse(localStorage.getItem(K))||{}}catch{}
  for(const k in old)if(!(Date.now()-old[k].at<864e5))delete old[k];
  let hits=old[id]?.hits;
  if(!hits){pxk??=await fetch('pixabay-key.txt').then(r=>r.ok?r.text():'').then(k=>/^\d+-[\w-]{20,}$/.test(k.trim())?k.trim():'');if(!pxk)throw 0;
   const r=await fetch('https://pixabay.com/api/?'+new URLSearchParams({key:pxk,q:q.slice(0,100),image_type:'photo',safesearch:'true',per_page:24}));if(!r.ok)throw 0;
-  hits=((await r.json()).hits||[]).map(p=>({p:p.previewURL,w:p.webformatURL,u:String(p.user||'').slice(0,60)}));
+  const w=id.split(' '),all=p=>w.every(x=>String(p.tags).toLowerCase().includes(x));hits=((await r.json()).hits||[]).sort((a,b)=>all(b)-all(a)).map(p=>({p:p.previewURL,w:p.webformatURL,u:String(p.user||'').slice(0,60)}));
   old[id]={at:Date.now(),hits};for(const k of Object.keys(old).sort((a,b)=>old[b].at-old[a].at).slice(20))delete old[k];try{localStorage.setItem(K,JSON.stringify(old))}catch{}}
  return hits.map(h=>{const m=String(h.p).replace(/_150(\.\w+)$/,'_640$1');return{t:m,big:[m,h.w,h.p],by:h.u+' on Pixabay'}}).filter(x=>x.big.every(u=>/^https:\/\/(cdn\.)?pixabay\.com\//.test(u)))};
 const ask=async(q,more)=>{const r=await fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:6,gsrlimit:12,gsrsearch:q+' filetype:bitmap '+more,prop:'imageinfo',iiprop:'url|size|extmetadata',iiurlwidth:330,iiextmetadatafilter:'LicenseShortName|Artist'}));if(!r.ok)throw 0;const j=await r.json();if(j.error)throw 0;
