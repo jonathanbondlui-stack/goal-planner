@@ -106,10 +106,15 @@ const V={gy:'',date:now(),over:null,hid:null,hm:now()};
 const ib=(a,i,l)=>`<button class="ib" data-a="${a}" aria-label="${l}">${I(i)}</button>`,top=(l,t,r)=>`<header><div>${l}</div><h1>${esc(t)}</h1><div>${r}</div></header>`;
 const wd=[...'0123456'].map(n=>F(new Date(2023,0,1+ +n),{weekday:'short'})),order=()=>wd.map((_,i)=>(i+ws())%7);
 let last='';
+// ---- phone back button or swipe: one browser history entry per open layer, so back closes the top one
+const depth=()=>(V.over?V.over==='timer'&&G(V.tb)?2:1:0)+$('#rv').open+$('#dlg').open;let popping=false,lt;
+const later=()=>{clearTimeout(lt);lt=setTimeout(()=>{if(popping)return;const h=history.state?.d||0,n=depth();if(n<h){popping=true;history.go(n-h)}else for(let i=h+1;i<=n;i++)history.pushState({d:i},'')},80)};
+addEventListener('popstate',()=>{if(popping)popping=false;else for(let h=history.state?.d||0;depth()>h;)if($('#dlg').open)$('#dlg').close();else if($('#rv').open)$('#rv').close();else A.back();later()});
+new MutationObserver(later).observe($('#dlg'),{attributeFilter:['open']});new MutationObserver(later).observe($('#rv'),{attributeFilter:['open']});
 function render(){const key=V.over||'goals',b=$('#body'),sy=b.scrollTop,f=document.activeElement?.dataset,sel=f?.a&&`[data-a="${f.a}"]`+(f.id?`[data-id="${f.id}"]`:'');
  const[t,c]={goals:goalsV,goal:goalV,timer,settings}[key]();$('#top').innerHTML=t;b.innerHTML=c;
  b.scrollTop=last===key?sy:0;last=key;if(sel&&!$('#dlg').open)$(sel)?.focus({preventScroll:true});
- $('#fab').hidden=!!V.over;document.body.style.colorScheme=cfg().theme||''}
+ $('#fab').hidden=!!V.over;document.body.style.colorScheme=cfg().theme||'';later()}
 const monthKeys=k=>{const s=weekOf(k.slice(0,7)+'-01'),out=[];for(let i=0;i<42;i++)out.push(add(s,i));return out.slice(35).some(x=>x.slice(0,7)===k.slice(0,7))?out:out.slice(0,35)};
 const heads=()=>order().map(i=>`<div class="h">${wd[i]}</div>`).join('');
 const pager=(a,l)=>`<span class="b">${l}</span><button class="b" data-a="${a}" data-id="-1" aria-label="Previous">${I('left')}</button><button class="b k" data-a="${a}" data-id="0">Today</button><button class="b" data-a="${a}" data-id="1" aria-label="Next">${I('right')}</button>`;
