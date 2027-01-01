@@ -1,0 +1,74 @@
+package app.goalplanner;
+
+import static org.junit.Assert.assertNotNull;
+
+import android.content.Context;
+import android.content.Intent;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.regex.Pattern;
+
+/** Uses the app and the widget the way a person would. */
+@RunWith(AndroidJUnit4.class)
+public class WidgetTest {
+    final UiDevice d = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
+    final Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    int shots;
+
+    void shot(String n) { d.waitForIdle(); d.takeScreenshot(new File(c.getExternalFilesDir(null), ++shots + "-" + n + ".png")); }
+    UiObject2 see(BySelector s, int ms) { UiObject2 o = d.wait(Until.findObject(s), ms); if (o == null) shot("MISSING"); assertNotNull("not on screen: " + s, o); return o; }
+    UiObject2 see(String t) { return see(By.text(Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL)), 15000); }
+    UiObject2 desc(String t) { return see(By.desc(t), 15000); }
+    void openApp() { c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+    void addGoal(String name) { see(By.text(name).clickable(true), 15000).click(); see("Add goal").click(); rest(1500); }
+    static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new IllegalStateException(e); } }
+
+    @Test public void logFromTheHomeScreen() throws Exception {
+        openApp();
+        see(By.textContains("What do you want from"), 60000);
+        addGoal("Healthy body");
+        see("Gym"); shot("app");
+
+        see(By.text("Settings").clickable(true), 15000).click();
+        see("Add the widget").click();
+        see(By.text(Pattern.compile("(?i)add( to home screen| automatically)?")), 15000); shot("add-widget");
+        d.findObject(By.text(Pattern.compile("(?i)add( to home screen| automatically)?"))).click();
+        Thread.sleep(2000);
+
+        d.pressHome(); Thread.sleep(2000);
+        for (int i = 0; i < 3 && !d.hasObject(By.desc("Gym, not done")); i++) { d.swipe(d.getDisplayWidth() * 9 / 10, d.getDisplayHeight() / 2, d.getDisplayWidth() / 10, d.getDisplayHeight() / 2, 15); Thread.sleep(1500); }
+        desc("Gym, not done"); shot("widget-before");
+        desc("Gym, not done").click();
+        desc("Gym, done"); see("1 of 4 this week"); shot("widget-after");
+
+        openApp();
+        see("1 of 4 this week"); shot("app-after-widget");
+
+        // back goes to the goals page, not out of the app
+        see(By.text("Healthy body").clickable(true), 15000).click();
+        see("Plan a time"); d.pressBack();
+        see("Today's check-in"); shot("after-back");
+
+        // the other direction: a change in the app reaches the widget, and back again
+        see(By.text("Add a goal"), 15000).click();
+        addGoal("Get better at golf");
+        d.pressHome();
+        desc("Get better at golf, not done").click();
+        desc("Get better at golf, done"); shot("widget-two-goals");
+        desc("Gym, done").click();
+        desc("Gym, not done");
+        openApp();
+        see("0 of 4 this week"); see("1 of 3 this week"); shot("app-end");
+    }
+}
