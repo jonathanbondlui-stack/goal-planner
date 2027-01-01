@@ -99,6 +99,8 @@ public class WidgetTest {
     void removeFirst() { tap("Vision board photo"); tap("Remove"); rest(300); }
     /** The phone's list shows pictures without their names, newest at the top left. */
     void pickNewest() {
+        // the gallery sometimes takes a moment to list a new picture
+        for (int i = 0; i < 4 && d.hasObject(By.text("No items")); i++) { d.pressBack(); rest(2000); tap("Choose from my phone"); rest(3000); }
         UiObject2 pic = d.findObject(By.res(Pattern.compile(".*:id/icon_thumb")));
         if (pic != null) pic.click(); else d.click(d.getDisplayWidth() / 5, d.getDisplayHeight() * 32 / 100);
     }
