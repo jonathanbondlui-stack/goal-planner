@@ -1,6 +1,7 @@
 package app.goalplanner;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
@@ -42,7 +43,7 @@ public class WidgetTest {
 
         see(By.text("Settings").clickable(true), 15000).click();
         see("Add the widget").click();
-        see(By.text(Pattern.compile("(?i)add( to home screen| automatically)?")), 15000); shot("add-widget");
+        see(By.text(Pattern.compile("(?i)add( to home screen| automatically)?")), 15000); shot("add-widget"); assertTrue("preview is broken", !d.hasObject(By.textContains("t add widget")));
         d.findObject(By.text(Pattern.compile("(?i)add( to home screen| automatically)?"))).click();
         Thread.sleep(2000);
 
