@@ -1,10 +1,4 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg" android:clipToOutline="true" android:paddingTop="6dp" android:paddingBottom="6dp">
-    <LinearLayout android:id="@+id/head" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="40dp" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
-        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:text="Today"/>
-        <TextView android:id="@+id/score" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/soft" android:textSize="13sp"/>
-    </LinearLayout>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none"/>
-        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="12dp" android:textColor="@color/soft" android:textSize="14sp" android:text="Tap to open the app and add a goal"/>
-    </FrameLayout>
-</LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@android:color/transparent" android:dividerHeight="8dp" android:scrollbars="none" android:listSelector="@android:color/transparent"/>
+    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="60dp" android:gravity="center" android:background="@drawable/tile" android:backgroundTint="@color/card" android:textColor="@color/ink" android:textSize="15sp" android:text="Tap to add your first goal"/>
+</FrameLayout>

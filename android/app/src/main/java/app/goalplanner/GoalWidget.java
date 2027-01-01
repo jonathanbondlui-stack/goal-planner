@@ -12,8 +12,6 @@ import android.widget.RemoteViews;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 public class GoalWidget extends AppWidgetProvider {
     static final String LOG = "app.goalplanner.LOG", DAY = "app.goalplanner.DAY";
@@ -28,13 +26,7 @@ public class GoalWidget extends AppWidgetProvider {
 
     private static void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        LocalDate today = LocalDate.now();
-        int done = 0, all = 0;
-        for (Goals.Row r : Goals.rows(new Data(c), today)) if (!r.kind.equals("save") && r.value > 0) done++;
-        v.setTextViewText(R.id.title, today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)));
-        v.setTextViewText(R.id.score, done == 0 ? "" : done + " done");
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        v.setOnClickPendingIntent(R.id.head, open);
         v.setOnClickPendingIntent(R.id.empty, open);
         v.setRemoteAdapter(R.id.list, new Intent(c, RowService.class).setData(Uri.parse("goals:" + id)));
         v.setEmptyView(R.id.list, R.id.empty);

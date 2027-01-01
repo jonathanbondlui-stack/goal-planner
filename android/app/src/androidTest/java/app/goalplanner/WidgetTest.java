@@ -71,5 +71,16 @@ public class WidgetTest {
         desc("Gym, not done");
         openApp();
         see("0 of 4 this week"); see("1 of 3 this week"); shot("app-end");
+
+        // a savings goal shows its progress, and the tiles follow light mode
+        see(By.text("Add a goal"), 15000).click();
+        addGoal("Travel overseas");
+        d.pressHome();
+        desc("Get better at golf, done"); rest(1500);
+        UiObject2 list = d.findObject(By.res("app.goalplanner:id/list"));
+        assertNotNull("widget list", list);
+        for (int i = 0; i < 3 && !d.hasObject(By.text("$0 of $5,000")); i++) { list.scroll(androidx.test.uiautomator.Direction.DOWN, 0.6f); rest(800); }
+        see(By.text("$0 of $5,000"), 5000); shot("widget-savings");
+        d.executeShellCommand("cmd uimode night no"); rest(3000); shot("widget-light");
     }
 }

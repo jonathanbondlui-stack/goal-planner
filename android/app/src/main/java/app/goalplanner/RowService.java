@@ -2,6 +2,10 @@ package app.goalplanner;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.os.Build;
+import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 
@@ -18,31 +22,47 @@ public class RowService extends RemoteViewsService {
 
         Rows(Context c) { this.c = c; }
 
-        private static Intent tap(Goals.Row r) { return new Intent().putExtra("g", r.goal).putExtra("p", r.part); }
+        private static int blend(int a, int b, float t) {
+            return Color.rgb(Math.round(Color.red(a) * (1 - t) + Color.red(b) * t), Math.round(Color.green(a) * (1 - t) + Color.green(b) * t), Math.round(Color.blue(a) * (1 - t) + Color.blue(b) * t));
+        }
+
+        /** Newer phones get both colours at once, so switching to dark mode needs no redraw. */
+        private void paint(RemoteViews v, int id, String how, int light, int dark) {
+            if (Build.VERSION.SDK_INT >= 31) v.setColorInt(id, how, light, dark);
+            else v.setInt(id, how, (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES ? dark : light);
+        }
 
         @Override public RemoteViews getViewAt(int at) {
             if (at >= rows.size()) return null;
             Goals.Row r = rows.get(at);
-            RemoteViews v = new RemoteViews(c.getPackageName(), r.kind.equals("tick") ? R.layout.row_tick : R.layout.row_save);
-            int off = c.getColor(R.color.off);
-            v.setInt(R.id.dot, "setColorFilter", r.color);
+            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.row);
+            boolean save = r.kind.equals("save"), on = save ? r.value >= 100 : r.value > 0;
+            int ink = 0xff1c1c1e;
             v.setTextViewText(R.id.name, r.name);
             v.setTextViewText(R.id.sub, r.sub);
-            switch (r.kind) {
-                case "tick":
-                    v.setInt(R.id.box, "setColorFilter", r.value > 0 ? r.color : off);
-                    v.setInt(R.id.mark, "setColorFilter", r.value > 0 ? 0xff1c1c1e : c.getColor(R.color.tick_off));
-                    v.setContentDescription(R.id.tick, r.name + (r.value > 0 ? ", done" : ", not done"));
-                    v.setOnClickFillInIntent(R.id.tick, tap(r));
-                    break;
-                default: v.setTextViewText(R.id.pct, r.value + "%");
+            // a soft tint until it is done, then the goal's full colour
+            paint(v, R.id.back, "setColorFilter", on ? r.color : blend(0xffffffff, r.color, .2f), on ? r.color : blend(0xff1b1b1e, r.color, .2f));
+            paint(v, R.id.name, "setTextColor", ink, on ? ink : 0xfff4f4f6);
+            paint(v, R.id.sub, "setTextColor", on ? 0xcc1c1c1e : 0xff55555c, on ? 0xcc1c1c1e : 0xffb9b9c1);
+            v.setViewVisibility(R.id.tick, save ? View.GONE : View.VISIBLE);
+            v.setViewVisibility(R.id.pct, save ? View.VISIBLE : View.GONE);
+            if (save) {
+                v.setTextViewText(R.id.pct, r.value + "%");
+                paint(v, R.id.pct, "setTextColor", ink, on ? ink : 0xfff4f4f6);
+            } else {
+                v.setImageViewResource(R.id.spot, on ? R.drawable.circle : R.drawable.ring);
+                paint(v, R.id.spot, "setColorFilter", on ? ink : blend(0xffffffff, r.color, .75f), on ? ink : blend(0xff1b1b1e, r.color, .7f));
+                v.setViewVisibility(R.id.mark, on ? View.VISIBLE : View.GONE);
+                v.setInt(R.id.mark, "setColorFilter", r.color);
+                v.setContentDescription(R.id.tile, r.name + (on ? ", done" : ", not done"));
+                v.setOnClickFillInIntent(R.id.tile, new Intent().putExtra("g", r.goal).putExtra("p", r.part));
             }
             return v;
         }
 
         @Override public void onDataSetChanged() { rows = Goals.rows(new Data(c), LocalDate.now()); }
         @Override public int getCount() { return rows.size(); }
-        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getViewTypeCount() { return 1; }
         @Override public long getItemId(int i) { return i; }
         @Override public boolean hasStableIds() { return false; }
         @Override public RemoteViews getLoadingView() { return null; }

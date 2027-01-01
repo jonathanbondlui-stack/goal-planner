@@ -1,4 +1,4 @@
 <resources>
     <style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">@color/bar</item><item name="android:navigationBarColor">@color/bar</item><item name="android:windowLightStatusBar">true</item><item name="android:windowLightNavigationBar" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">true</item><item name="android:windowBackground">@color/bar</item></style>
-    <color name="icon">#22242e</color><color name="bar">#fdfdfd</color><color name="card">#ffffff</color><color name="ink">#1c1c1e</color><color name="soft">#5d5d63</color><color name="off">#e2e2e6</color><color name="tick_off">#a9a9b1</color>
+    <color name="icon">#22242e</color><color name="bar">#fdfdfd</color><color name="card">#ffffff</color><color name="ink">#1c1c1e</color><color name="soft">#5d5d63</color>
 </resources>
