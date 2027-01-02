@@ -116,7 +116,7 @@ const occ=(r,k)=>r.r==='daily'||(r.r==='weekly'&&r.days?.includes(D(k).getDay())
 
 // ---- views
 const APK='https://github.com/jonathanbondlui-stack/goal-planner/releases/latest/download/goal-planner.apk';
-const VER=26; // keep in step with the cache name in sw.js
+const VER=27; // keep in step with the cache name in sw.js
 const V={gy:'',date:now(),over:null,hid:null,hm:now()};
 const ib=(a,i,l)=>`<button class="ib" data-a="${a}" aria-label="${l}">${I(i)}</button>`,top=(l,t,r)=>`<header><div>${l}</div><h1>${esc(t)}</h1><div>${r}</div></header>`;
 const wd=[...'0123456'].map(n=>F(new Date(2023,0,1+ +n),{weekday:'short'})),order=()=>wd.map((_,i)=>(i+ws())%7);
@@ -128,7 +128,8 @@ const later=()=>{clearTimeout(lt);if(popping)return;const h=history.state?.d||0,
  if(n<h)lt=setTimeout(()=>{const h=history.state?.d||0,n=depth();if(n<h){popping=setTimeout(()=>{popping=0;later()},600);history.go(n-h)}},80);else if(!n&&stale)location.reload()};
 addEventListener('popstate',()=>{if(popping){clearTimeout(popping);popping=0}else for(let h=history.state?.d||0;depth()>h;)if($('#dlg').open)$('#dlg').close();else if($('#rv').open)$('#rv').close();else A.back();later()});
 new MutationObserver(later).observe($('#dlg'),{attributeFilter:['open']});new MutationObserver(later).observe($('#rv'),{attributeFilter:['open']});
-function render(){const key=V.over||'goals',b=$('#body'),sy=b.scrollTop,f=document.activeElement?.dataset,sel=f?.a&&`[data-a="${f.a}"]`+(f.id?`[data-id="${f.id}"]`:'');
+// never while a goal is held or dragged: the page redraws itself every minute, and that would drop it
+let owed=false;function render(){if(hold||dr){owed=true;return}owed=false;const key=V.over||'goals',b=$('#body'),sy=b.scrollTop,f=document.activeElement?.dataset,sel=f?.a&&`[data-a="${f.a}"]`+(f.id?`[data-id="${f.id}"]`:'');
  const[t,c]={goals:goalsV,goal:goalV,timer,settings,vision}[key]();$('#top').innerHTML=t;b.innerHTML=c;
  b.scrollTop=last===key?sy:0;last=key;if(sel&&!$('#dlg').open)$(sel)?.focus({preventScroll:true});
  $('#fab').hidden=!!V.over;paint(cfg().theme);later()}
@@ -346,8 +347,8 @@ window.goalOpen=()=>{dlg.close();if(rv.open)rv.close();A.vision()};if(location.h
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.id,b)});
 
 // hold a goal, then drag it up or down. The cards shrink to their names meanwhile; the held one never leaves the page, its neighbours step around it, because a touch ends when its element is moved
-let hold=null,dr=null,ate=0;addEventListener('click',e=>{if(Date.now()<ate&&e.target.closest?.('#gl')){ate=0;e.stopPropagation();e.preventDefault()}},true);const letGo=()=>{clearTimeout(hold?.t);hold=null};
-function lift(){const{c,y}=hold,l=c.parentNode,b=$('#body');hold=null;if(!c.isConnected||$('#dlg').open)return;const off=Math.min(y-c.getBoundingClientRect().top,40);dr={c,l,b,y,y0:y,off,dy:0,from:[...l.children].indexOf(c)};l.classList.add('mv');c.classList.add('up');l.style.paddingBottom='100vh';const gap=()=>y-off-c.getBoundingClientRect().top;b.scrollTop-=gap();if(gap()>0)l.style.paddingTop=gap()+'px';/* room around the list, so the held card is under the finger even at either end of the page */try{navigator.vibrate?.(20)}catch{}drag();dr.t=setInterval(()=>{if(Math.abs(dr.y-dr.y0)>10)dr.go=1;if(!dr.go)return;const r=b.getBoundingClientRect(),d=dr.y<r.top+50?-9:dr.y>r.bottom-50?9:0,s=b.scrollTop;if(d&&(d<0||l.lastElementChild.getBoundingClientRect().bottom>r.bottom-60)){b.scrollTop+=d;if(b.scrollTop!==s)drag()}},16)}
+let hold=null,dr=null,ate=0;addEventListener('click',e=>{if(Date.now()<ate&&e.target.closest?.('#gl')){ate=0;e.stopPropagation();e.preventDefault()}},true);const letGo=()=>{clearTimeout(hold?.t);hold=null;if(owed&&!dr)setTimeout(()=>{if(owed)render()})};
+function lift(){const{c,y}=hold,l=c.parentNode,b=$('#body');hold=null;if(!c.isConnected||$('#dlg').open)return letGo();const off=Math.min(y-c.getBoundingClientRect().top,40);dr={c,l,b,y,y0:y,off,dy:0,from:[...l.children].indexOf(c)};l.classList.add('mv');c.classList.add('up');l.style.paddingBottom='100vh';const gap=()=>y-off-c.getBoundingClientRect().top;b.scrollTop-=gap();if(gap()>0)l.style.paddingTop=gap()+'px';/* room around the list, so the held card is under the finger even at either end of the page */try{navigator.vibrate?.(20)}catch{}drag();dr.t=setInterval(()=>{if(Math.abs(dr.y-dr.y0)>10)dr.go=1;if(!dr.go)return;const r=b.getBoundingClientRect(),d=dr.y<r.top+50?-9:dr.y>r.bottom-50?9:0,s=b.scrollTop;if(d&&(d<0||l.lastElementChild.getBoundingClientRect().bottom>r.bottom-60)){b.scrollTop+=d;if(b.scrollTop!==s)drag()}},16)}
 function drag(){const{c}=dr;if(!c.isConnected)return drop(false);const at=()=>c.getBoundingClientRect().top-dr.dy,want=dr.y-dr.off,past=s=>s.offsetHeight/2+5;// just over half of a card and its gap, or one held exactly halfway would swap to and fro forever
  for(let n;;){const p=c.previousElementSibling,q=c.nextElementSibling,step=(s,w)=>{const o=s.getBoundingClientRect().top;c[w](s);s.animate?.([{transform:`translateY(${o-s.getBoundingClientRect().top}px)`},{transform:'none'}],{duration:140,easing:'ease-out'})};n=at();if(p&&want<n-past(p))step(p,'after');else if(q&&want>n+past(q))step(q,'before');else break}
  dr.dy=want-at();c.style.transform=`translateY(${dr.dy}px)`}

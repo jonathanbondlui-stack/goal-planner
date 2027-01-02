@@ -174,7 +174,9 @@ public class WidgetTest {
         for (UiObject2 o : d.findObjects(By.text("Get better at golf"))) if (golf == null || o.getVisibleCenter().y < golf.getVisibleCenter().y) golf = o;
         assertNotNull("golf card", golf);
         android.graphics.Point at = golf.getVisibleCenter();
-        d.drag(at.x, at.y, at.x, at.y - d.getDisplayHeight() / 12, 40); rest(300); shot("app-reordered");
+        // across the change of a minute, when the page redraws itself
+        rest((118500 - System.currentTimeMillis() % 60000) % 60000);
+        d.drag(at.x, at.y, at.x, at.y - d.getDisplayHeight() / 12, 300); rest(300); shot("app-reordered");
         see("Order changed"); assertEquals("order after", "Get better at golf", order().get(0));
         d.pressHome(); rest(2000); shot("widget-reordered");
         int golfRow = desc("Get better at golf, done").getVisibleCenter().y, gymRow = desc("Gym, not done").getVisibleCenter().y;
