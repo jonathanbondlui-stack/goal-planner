@@ -30,16 +30,19 @@ public class WidgetTest {
 
     void shot(String n) { d.waitForIdle(); d.takeScreenshot(new File(c.getExternalFilesDir(null), ++shots + "-" + n + ".png")); }
     UiObject2 see(BySelector s, int ms) { UiObject2 w = d.findObject(By.text("Wait")); if (w != null) w.click(); UiObject2 o = d.wait(Until.findObject(s), ms); if (o == null) shot("MISSING"); assertNotNull("not on screen: " + s, o); return o; }
+    /** Newer Androids sometimes go on giving an old list of what is on the screen, so ask for a new one. */
+    static void fresh() { if (android.os.Build.VERSION.SDK_INT >= 34) InstrumentationRegistry.getInstrumentation().getUiAutomation().clearCache(); }
     UiObject2 see(String t) {
         Pattern p = Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL);
         // Android 17 passes on the label of a button without words as a description
-        for (long end = System.currentTimeMillis() + 15000; System.currentTimeMillis() < end; rest(200)) { UiObject2 o = d.findObject(By.text(p)); if (o == null) o = d.findObject(By.desc(p)); if (o != null) return o; }
+        for (long end = System.currentTimeMillis() + 15000; System.currentTimeMillis() < end; rest(200)) { fresh(); UiObject2 o = d.findObject(By.text(p)); if (o == null) o = d.findObject(By.desc(p)); if (o != null) return o; }
         return see(By.text(p), 1000);
     }
     /** Taps a button of the page by its label, which newer Androids pass on as a description instead of text. The page may redraw between finding and tapping, so look again then. */
     void tap(String t) {
         Pattern p = Pattern.compile(Pattern.quote(t) + ".*", Pattern.DOTALL);
         for (long end = System.currentTimeMillis() + 15000; System.currentTimeMillis() < end; rest(300)) try {
+            fresh();
             for (BySelector s : new BySelector[]{By.text(t).clickable(true), By.desc(t).clickable(true), By.text(p), By.desc(p)}) {
                 UiObject2 o = d.findObject(s);
                 if (o != null) { o.click(); return; }
@@ -174,7 +177,7 @@ public class WidgetTest {
         d.drag(at.x, at.y, at.x, at.y - d.getDisplayHeight() / 12, 40); rest(300); shot("app-reordered");
         see("Order changed"); assertEquals("order after", "Get better at golf", order().get(0));
         d.pressHome(); rest(2000); shot("widget-reordered");
-        int golfRow = desc("Get better at golf, done").getVisibleCenter().y, gymRow = desc("Gym, done").getVisibleCenter().y;
+        int golfRow = desc("Get better at golf, done").getVisibleCenter().y, gymRow = desc("Gym, not done").getVisibleCenter().y;
         assertTrue("widget order", golfRow < gymRow);
         // an ordinary swipe over the goals still scrolls, and moves nothing
         openApp(); see("Today's check-in"); rest(1000);
