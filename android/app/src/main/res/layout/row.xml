@@ -4,6 +4,12 @@
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ink" android:textSize="16sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
             <TextView android:id="@+id/sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ink" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+            <!-- this week so far: one block for each time, or a plain bar for savings and big targets -->
+            <LinearLayout android:id="@+id/blocks" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:orientation="horizontal"/>
+            <FrameLayout android:id="@+id/meter" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:layout_marginEnd="3dp">
+                <ImageView android:id="@+id/track" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/bar" android:importantForAccessibility="no"/>
+                <ImageView android:id="@+id/fill" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/bar_fill" android:importantForAccessibility="no"/>
+            </FrameLayout>
         </LinearLayout>
         <TextView android:id="@+id/pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/ink" android:textSize="17sp" android:fontFamily="sans-serif-medium" android:visibility="gone"/>
         <FrameLayout android:id="@+id/tick" android:layout_width="32dp" android:layout_height="32dp" android:layout_marginStart="8dp">

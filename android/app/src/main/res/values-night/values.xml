@@ -1,4 +1,4 @@
 <resources>
     <style name="App" parent="android:Theme.Material.NoActionBar"><item name="android:statusBarColor">@color/bar</item><item name="android:navigationBarColor">@color/bar</item><item name="android:windowBackground">@color/bar</item></style>
-    <color name="bar">#161618</color><color name="card">#1f1f22</color><color name="ink">#f1f1f3</color><color name="soft">#a9a9b1</color>
+    <color name="panel">#14151b</color><color name="bar">#161618</color><color name="card">#1f1f22</color><color name="ink">#f1f1f3</color><color name="soft">#a9a9b1</color>
 </resources>

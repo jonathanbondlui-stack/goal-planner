@@ -93,6 +93,25 @@ public class RowService extends RemoteViewsService {
             else v.setInt(id, how, (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES ? dark : light);
         }
 
+        private void progress(RemoteViews v, Goals.Row r, boolean on) {
+            int ink = 0xff1c1c1e, light = blend(0xffffffff, r.color, .2f), dark = blend(0xff1b1b1e, r.color, .2f);
+            int full = on ? ink : blend(r.color, ink, .3f), fullDark = on ? ink : r.color;
+            int none = on ? blend(r.color, ink, .2f) : blend(light, ink, .12f), noneDark = on ? none : blend(dark, 0xffffffff, .16f);
+            boolean blocks = r.kind.equals("tick") && r.times > 0 && r.times <= 20;
+            v.setViewVisibility(R.id.blocks, blocks ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.meter, !blocks && r.times > 0 ? View.VISIBLE : View.GONE);
+            v.removeAllViews(R.id.blocks); // the home screen reuses old rows
+            if (blocks) for (int i = 0; i < r.times; i++) {
+                RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.block);
+                paint(b, R.id.block, "setColorFilter", i < r.done ? full : none, i < r.done ? fullDark : noneDark);
+                v.addView(R.id.blocks, b);
+            } else if (r.times > 0) {
+                paint(v, R.id.track, "setColorFilter", none, noneDark);
+                paint(v, R.id.fill, "setColorFilter", full, fullDark);
+                v.setInt(R.id.fill, "setImageLevel", (int) Math.min(10000, 10000L * r.done / r.times));
+            }
+        }
+
         @Override public RemoteViews getViewAt(int at) {
             if (at >= rows.size()) return null;
             Goals.Row r = rows.get(at);
@@ -105,6 +124,7 @@ public class RowService extends RemoteViewsService {
             paint(v, R.id.back, "setColorFilter", on ? r.color : blend(0xffffffff, r.color, .2f), on ? r.color : blend(0xff1b1b1e, r.color, .2f));
             paint(v, R.id.name, "setTextColor", ink, on ? ink : 0xfff4f4f6);
             paint(v, R.id.sub, "setTextColor", on ? 0xcc1c1c1e : 0xff55555c, on ? 0xcc1c1c1e : 0xffb9b9c1);
+            progress(v, r, on);
             v.setViewVisibility(R.id.tick, save ? View.GONE : View.VISIBLE);
             v.setViewVisibility(R.id.pct, save ? View.VISIBLE : View.GONE);
             if (save) {

@@ -16,7 +16,7 @@ import java.util.Locale;
 final class Goals {
     interface Store { JSONObject get(String id); Iterable<String> ids(); void put(String id, JSONObject v); }
 
-    static final class Row { String goal, part, name, sub, kind; int color, value; }
+    static final class Row { String goal, part, name, sub, kind; int color, value, done, times; } // done of times: this week's blocks, or for savings a share of 100
 
     static String logId(String g, LocalDate d) { return "glog_" + g + "_" + d.getYear(); }
 
@@ -97,15 +97,15 @@ final class Goals {
                 String per = p.optString("per");
                 if (type.equals("save")) {
                     double t = g.optDouble("target", 1), c = g.optDouble("cur", 0);
-                    r.kind = "save"; r.value = (int) Math.round(c / t * 100); r.sub = money(g, c) + " of " + money(g, t);
+                    r.kind = "save"; r.value = (int) Math.round(c / t * 100); r.done = r.value; r.times = 100; r.sub = money(g, c) + " of " + money(g, t);
                 } else if (type.equals("often")) {
                     int n = count(s, id, "_", period(s, per, today));
-                    r.kind = "tick"; r.value = logged(s, id, "_", today);
+                    r.kind = "tick"; r.value = logged(s, id, "_", today); r.done = n; r.times = times;
                     r.sub = n + " of " + times + " this " + (per.equals("quarter") ? "3 months" : per) + (n >= times ? ", done" : "");
                 } else {
                     if (!per.equals("fortnight") && !per.equals("month")) per = "week";
                     int n = count(s, id, r.part, span(s, per, today));
-                    r.kind = "tick"; r.value = logged(s, id, r.part, today);
+                    r.kind = "tick"; r.value = logged(s, id, r.part, today); r.done = n; r.times = times;
                     r.sub = times == 0 ? n + (n == 1 ? " day" : " days") + " this " + per : n >= times ? n + " this " + per + ", target met" : n + " of " + times + " this " + per;
                 }
                 out.add(r);
