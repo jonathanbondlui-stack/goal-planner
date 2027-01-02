@@ -106,6 +106,13 @@ public class WidgetTest {
     }
     static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new IllegalStateException(e); } }
 
+    java.util.List<String> order() throws Exception {
+        java.util.List<org.json.JSONObject> g = new java.util.ArrayList<>();
+        for (String id : new Data(c).ids()) { org.json.JSONObject v = new Data(c).get(id); if (v.optString("k").equals("goal")) g.add(v); }
+        g.sort((a, b) -> Double.compare(a.optDouble("ord"), b.optDouble("ord")));
+        java.util.List<String> out = new java.util.ArrayList<>(); for (org.json.JSONObject v : g) out.add(v.optString("name")); return out;
+    }
+
     @Test public void logFromTheHomeScreen() throws Exception {
         openApp();
         see(By.textContains("What do you want from"), 60000);
@@ -154,6 +161,28 @@ public class WidgetTest {
         for (int i = 0; i < 3 && !d.hasObject(By.text("$0 of $5,000")); i++) { list.scroll(androidx.test.uiautomator.Direction.DOWN, 0.6f); rest(800); }
         see(By.text("$0 of $5,000"), 5000); shot("widget-savings");
         d.executeShellCommand("cmd uimode night no"); rest(3000); shot("widget-light");
+
+        // holding a goal and dragging it changes the order, in the app and in the widget
+        openApp(); see("Today's check-in"); rest(1500);
+        java.util.Map<String, org.json.JSONObject> old = new java.util.HashMap<>();
+        for (String id : new Data(c).ids()) if (new Data(c).get(id).optString("k").equals("goal")) old.put(id, new Data(c).get(id));
+        assertEquals("order before", "Healthy body", order().get(0));
+        UiObject2 golf = null;
+        for (UiObject2 o : d.findObjects(By.text("Get better at golf"))) if (golf == null || o.getVisibleCenter().y < golf.getVisibleCenter().y) golf = o;
+        assertNotNull("golf card", golf);
+        android.graphics.Point at = golf.getVisibleCenter();
+        d.drag(at.x, at.y, at.x, at.y - d.getDisplayHeight() / 12, 40); rest(300); shot("app-reordered");
+        see("Order changed"); assertEquals("order after", "Get better at golf", order().get(0));
+        d.pressHome(); rest(2000); shot("widget-reordered");
+        int golfRow = desc("Get better at golf, done").getVisibleCenter().y, gymRow = desc("Gym, done").getVisibleCenter().y;
+        assertTrue("widget order", golfRow < gymRow);
+        // an ordinary swipe over the goals still scrolls, and moves nothing
+        openApp(); see("Today's check-in"); rest(1000);
+        d.swipe(at.x, d.getDisplayHeight() * 7 / 10, at.x, d.getDisplayHeight() * 2 / 10, 15); rest(1200); shot("app-scrolled");
+        assertEquals("a swipe changed the order", "Get better at golf", order().get(0));
+        d.swipe(at.x, d.getDisplayHeight() * 3 / 10, at.x, d.getDisplayHeight() * 9 / 10, 15); rest(1000);
+        for (String id : old.keySet()) new Data(c).put(id, old.get(id));
+        d.pressHome(); GoalWidget.refresh(c); rest(1500);
 
         // five photos sit in a row above the goals and open the vision board
         openApp(); see("Today's check-in");
