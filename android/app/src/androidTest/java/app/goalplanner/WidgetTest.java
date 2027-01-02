@@ -185,7 +185,8 @@ public class WidgetTest {
         openApp(); see("Today's check-in"); rest(1000);
         d.swipe(at.x, d.getDisplayHeight() * 7 / 10, at.x, d.getDisplayHeight() * 2 / 10, 15); rest(1200); shot("app-scrolled");
         assertEquals("a swipe changed the order", "Get better at golf", order().get(0));
-        d.swipe(at.x, d.getDisplayHeight() * 3 / 10, at.x, d.getDisplayHeight() * 9 / 10, 15); rest(1000);
+        // all the way back up, or the next button to tap is hidden behind the days
+        for (int i = 0; i < 3; i++) { d.swipe(at.x, d.getDisplayHeight() * 3 / 10, at.x, d.getDisplayHeight() * 9 / 10, 15); rest(1000); }
         for (String id : old.keySet()) new Data(c).put(id, old.get(id));
         d.pressHome(); GoalWidget.refresh(c); rest(1500);
 
